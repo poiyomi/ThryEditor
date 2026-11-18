@@ -15,7 +15,7 @@ namespace Thry.ThryEditor
         internal static readonly string[] Fields = {
             nameof(Config.inspectorTheme), nameof(Config.inspectorDarkGray), nameof(Config.inspectorMediumGray), nameof(Config.inspectorLightGray),
             nameof(Config.inspectorTextSize), nameof(Config.inspectorPropertyHeight), nameof(Config.inspectorHeaderHeight),
-            nameof(Config.defaultTexturePreview)
+            nameof(Config.defaultTexturePreview), nameof(Config.inspectorHighContrast)
         };
         private readonly string path;
         private string lastWarning;
@@ -33,6 +33,7 @@ namespace Thry.ThryEditor
             public int inspectorPropertyHeight = 18;
             public int inspectorHeaderHeight = 22;
             public string inspectorTheme = "";
+            public bool inspectorHighContrast;
 
             internal static Profile From(Config config) => new Profile {
                 version = 2,
@@ -44,7 +45,8 @@ namespace Thry.ThryEditor
                 defaultTexturePreview = config.defaultTexturePreview,
                 inspectorPropertyHeight = config.inspectorPropertyHeight,
                 inspectorHeaderHeight = config.inspectorHeaderHeight,
-                inspectorTheme = config.inspectorTheme ?? ""
+                inspectorTheme = config.inspectorTheme ?? "",
+                inspectorHighContrast = config.inspectorHighContrast
             };
 
             internal void Apply(Config config)
@@ -58,6 +60,7 @@ namespace Thry.ThryEditor
                 config.inspectorPropertyHeight = inspectorPropertyHeight == 20 || inspectorPropertyHeight == 22 ? inspectorPropertyHeight : 18;
                 config.inspectorHeaderHeight = inspectorHeaderHeight == 18 || inspectorHeaderHeight == 20 || inspectorHeaderHeight == 24 ? inspectorHeaderHeight : 22;
                 config.inspectorTheme = inspectorTheme ?? "";
+                config.inspectorHighContrast = inspectorHighContrast;
             }
         }
 

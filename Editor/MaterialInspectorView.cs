@@ -556,6 +556,15 @@ namespace Thry.ThryEditor
             }
             painter.Stroke();
         }
+        private static void DrawContrastIcon(Painter2D painter, VisualElement icon)
+        {
+            var center = new Vector2(9, 9);
+            painter.strokeColor = icon.resolvedStyle.color;
+            painter.fillColor = icon.resolvedStyle.color;
+            painter.lineWidth = 1.5f;
+            painter.BeginPath(); painter.Arc(center, 6.5f, 0, 360); painter.Stroke();
+            painter.BeginPath(); painter.MoveTo(new Vector2(9, 2.5f)); painter.Arc(center, 6.5f, 270, 90, ArcDirection.CounterClockwise); painter.ClosePath(); painter.Fill();
+        }
         private void UpdateFilterButtons()
         {
             UpdateFilterButton(_typeFilter, _typeIcon, Text("type_filter_help", "Filter by property type."));
@@ -837,6 +846,9 @@ namespace Thry.ThryEditor
                 toolsButton = AddTool("Tools", ToolbarIcons.Tools?.normal.background, () =>
                     ShowLegacyMenu(_shader.RetainedToolsMenu(), toolsButton));
                 AddLanguageTool();
+                var contrast = AddDrawnTool("High contrast", "thry-contrast-tool", DrawContrastIcon, RetainedAppearance.ToggleHighContrast);
+                contrast.tooltip = Text("high_contrast", "High contrast");
+                contrast.focusable = false;
                 AddTool("Settings", ToolbarIcons.Settings?.normal.background, () => EditorWindow.GetWindow<Settings>(false, "Thry Settings", true));
                 _builtTools = true;
             }

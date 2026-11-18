@@ -23,7 +23,7 @@ namespace Thry.ThryEditor
             var appearance = InspectorAppearancePreferences.Shared.Get(Config.Instance);
             string signature = string.Join(":", Config.Instance.useSharedInspectorAppearance, appearance.inspectorDarkGray, appearance.inspectorMediumGray,
                 appearance.inspectorLightGray, (int)appearance.inspectorTextSize,
-                appearance.inspectorPropertyHeight, appearance.inspectorHeaderHeight, (int)appearance.defaultTexturePreview, appearance.inspectorTheme);
+                appearance.inspectorPropertyHeight, appearance.inspectorHeaderHeight, (int)appearance.defaultTexturePreview, appearance.inspectorTheme, appearance.inspectorHighContrast);
             if (signature == lastSharedAppearance) return;
             lastSharedAppearance = signature;
             Refresh();
@@ -53,6 +53,20 @@ namespace Thry.ThryEditor
             Changed?.Invoke();
         }
 
+        internal static void ToggleHighContrast()
+        {
+            var project = Config.Instance;
+            bool enabled = !InspectorAppearancePreferences.Shared.Get(project).inspectorHighContrast;
+            try
+            {
+                InspectorAppearancePreferences.Shared.SetValue(project, nameof(Config.inspectorHighContrast), enabled);
+                if (!project.useSharedInspectorAppearance) project.Save();
+            }
+            catch (System.Exception e) when (e is System.IO.InvalidDataException || e is System.IO.IOException || e is System.UnauthorizedAccessException || e is System.ArgumentException)
+            { Debug.LogError("[ThryEditor] Could not save inspector appearance. " + e.Message); }
+            Refresh();
+        }
+
         private static void Apply(VisualElement root, Config appearance = null)
         {
             root.EnableInClassList("thry-dark", !root.ClassListContains("thry-light"));
@@ -65,6 +79,7 @@ namespace Thry.ThryEditor
             SetShade(root, "thry-gray-medium-", config.inspectorMediumGray);
             SetShade(root, "thry-gray-light-", config.inspectorLightGray);
             for (int i = 1; i <= 3; i++) root.EnableInClassList("thry-text-size-" + i, (int)config.inspectorTextSize == i);
+            root.EnableInClassList("thry-high-contrast", config.inspectorHighContrast);
         }
 
         private static void SetShade(VisualElement root, string prefix, int value)

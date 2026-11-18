@@ -151,6 +151,7 @@ namespace Thry.ThryEditor
                     if (index < 0) index = key == "inspectorHeaderHeight" ? 2 : 0;
                     var field = row.Q<DropdownField>(); field.SetValueWithoutNotify(field.choices[index]);
                 }
+                else if (key == "inspectorHighContrast") row.Q<Toggle>().SetValueWithoutNotify(appearance.inspectorHighContrast);
                 else row.Q<SliderInt>().SetValueWithoutNotify((int)typeof(Config).GetField(key).GetValue(appearance));
             }
             var reset = root.Q<Button>("reset-inspector-appearance");
@@ -192,7 +193,7 @@ namespace Thry.ThryEditor
             var scroll=new ScrollView();scroll.style.flexGrow=1;root.Add(scroll);
             var search=RetainedWindow.Search(RetainedText.Get("search_settings", "Search settings…"));search.AddToClassList("thry-settings-search");root.Insert(1,search);
             string[][] groups={
-                new[]{"Theme","inspectorTheme","inspectorDarkGray","inspectorMediumGray","inspectorLightGray","inspectorTextSize","inspectorPropertyHeight","inspectorHeaderHeight","defaultTexturePreview"},
+                new[]{"Theme","inspectorTheme","inspectorDarkGray","inspectorMediumGray","inspectorLightGray","inspectorTextSize","inspectorPropertyHeight","inspectorHeaderHeight","inspectorHighContrast","defaultTexturePreview"},
                 new[]{"Appearance","showRenderQueue","showColorspaceWarnings","showStarNextToNonDefaultProperties","showAnimatedDotOnHeaders","showNotes","staggeringRowColors"},
                 new[]{"Editing & animation","autoMarkPropertiesAnimated","allowCustomLockingRenaming","useUnityColorPicker"},
                 new[]{"Avatar fixes","autoSetAnchorOverride","humanBoneAnchor","anchorOverrideObjectName"},

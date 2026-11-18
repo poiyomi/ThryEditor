@@ -197,23 +197,43 @@
 }
 
 /* On state for ButtonVector, Vector4Toggles and multi-float tiles. The fill must
-   differ from the off buttons in brightness, not just hue, and the outline must
-   stand out from its surroundings, so the state reads without relying on color.
-   Keep white text at 4.5:1 or better on every fill. Light-skin outlines are dark
-   because a bright green edge disappears against light gray. */
+   differ from the off buttons in brightness, not just hue, so the state reads
+   without relying on color. Keep white text at 4.5:1 or better on every fill.
+   The regular look uses the accent blue; High Contrast switches to bright green
+   with an outline that stands out from its surroundings. Light-skin outlines are
+   dark because a bright edge disappears against light gray. */
 .thry-inspector {
-    --thry-toggle-on-background: #3d7a1c;
-    --thry-toggle-on-hover-background: #43841f;
-    --thry-toggle-on-pressed-background: #336816;
-    --thry-toggle-on-disabled-background: #445d33;
-    --thry-toggle-on-border-color: var(--thry-monokai-green);
-    --thry-toggle-on-disabled-border-color: #7f9c48;
+    --thry-toggle-on-background: #3a6d96;
+    --thry-toggle-on-hover-background: #4277a2;
+    --thry-toggle-on-pressed-background: #335f84;
+    --thry-toggle-on-disabled-background: #3d5263;
+    --thry-toggle-on-border-color: #5c9bd0;
+    --thry-toggle-on-disabled-border-color: #5f7d96;
     --thry-toggle-on-border-width: var(--thry-border-width);
     --thry-toggle-on-text-color: #ffffff;
     --thry-toggle-on-disabled-text-color: var(--thry-muted-color);
 }
 
 .thry-inspector.thry-light {
+    --thry-toggle-on-background: #2e6a9c;
+    --thry-toggle-on-hover-background: #3374aa;
+    --thry-toggle-on-pressed-background: #285c87;
+    --thry-toggle-on-disabled-background: #93b0c8;
+    --thry-toggle-on-border-color: #1d4a70;
+    --thry-toggle-on-disabled-border-color: #3c5a73;
+    --thry-toggle-on-disabled-text-color: #3a3a3a;
+}
+
+.thry-inspector.thry-high-contrast {
+    --thry-toggle-on-background: #3d7a1c;
+    --thry-toggle-on-hover-background: #43841f;
+    --thry-toggle-on-pressed-background: #336816;
+    --thry-toggle-on-disabled-background: #445d33;
+    --thry-toggle-on-border-color: var(--thry-monokai-green);
+    --thry-toggle-on-disabled-border-color: #7f9c48;
+}
+
+.thry-inspector.thry-light.thry-high-contrast {
     --thry-toggle-on-background: #2f6e14;
     --thry-toggle-on-hover-background: #377d18;
     --thry-toggle-on-pressed-background: #285e11;
@@ -5601,6 +5621,23 @@
     color: var(--thry-monokai-orange);
 }
 
+.thry-inspector .thry-tools > .thry-contrast-tool,
+.thry-inspector .thry-tools > .thry-contrast-tool:hover {
+    color: var(--thry-value-color);
+}
+
+.thry-inspector .thry-tools > .thry-contrast-tool > VisualElement {
+    opacity: 0.4;
+}
+
+.thry-inspector .thry-tools > .thry-contrast-tool:hover > VisualElement {
+    opacity: 0.7;
+}
+
+.thry-inspector.thry-high-contrast .thry-tools > .thry-contrast-tool > VisualElement {
+    opacity: 1;
+}
+
 .thry-inspector .thry-search {
     background-color: var(--thry-field-background);
     border-color: var(--thry-control-border-color);
@@ -9552,7 +9589,7 @@
     color: var(--thry-channel-a-color);
 }
 
-/* A tinted letter is unreadable on the green fill, so the picked channel uses the
+/* A tinted letter is unreadable on the on-state fill, so the picked channel uses the
    on-state text. This follows the tint rules to win the specificity tie. */
 .thry-inspector .thry-channel-buttons > Button.thry-selected {
     color: var(--thry-toggle-on-text-color);

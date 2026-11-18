@@ -54,6 +54,7 @@ namespace Thry.ThryEditor
         public int inspectorPropertyHeight = 18;
         public int inspectorHeaderHeight = 22;
         public string inspectorTheme = "";
+        public bool inspectorHighContrast = false;
         public TextureImporterFormat texturePackerCompressionWithAlphaOverwrite = TextureImporterFormat.Automatic;
         public TextureImporterFormat texturePackerCompressionNoAlphaOverwrite = TextureImporterFormat.Automatic;
         public TextureImporterFormat gradientEditorCompressionOverwrite = TextureImporterFormat.Automatic;

@@ -365,6 +365,8 @@ inspectorLightGray_tooltip,Adjust the lighter surfaces in the current Unity them
 inspectorTextSize_tooltip,Set the text size for the inspector and its tool windows. Small uses 11 px; Default uses 12 px. Control sizes stay the same.,,,,,,,,,
 inspectorTheme,Inspector Theme,,,,,,,,,
 inspectorTheme_tooltip,Choose a third-party theme (if found in the current project) to apply over the default look. Themes are stylesheet files ending with the extension .thrytheme.uss,,,,,,,,,
+inspectorHighContrast,High Contrast,,,,,,,,,
+inspectorHighContrast_tooltip,Show picked buttons in bright green with a bright outline instead of the regular blue.,,,,,,,,,
 ui_reset_inspector_appearance,Reset Appearance,,,,,,,,,
 ui_enum_InspectorTextSize_Default,Default (12 px),,,,,,,,,
 ui_enum_InspectorTextSize_Small,Small (11 px),,,,,,,,,
