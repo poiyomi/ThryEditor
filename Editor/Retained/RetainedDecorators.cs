@@ -25,7 +25,7 @@ namespace Thry.ThryEditor
             bool pending = false;
             Action<bool> fixImport = useBC5 =>
             {
-                if (pending || !RetainedMaterialModel.HasValidTargets(Model.Editor) || !Model.CanEdit(property)) return;
+                if (pending || !RetainedMaterialModel.HasValidTargets(Model.Editor)) return;
                 if (useBC5 && !TextureImporter.IsPlatformTextureFormatValid(TextureImporterType.NormalMap, BuildTarget.StandaloneWindows64, TextureImporterFormat.BC5)) return;
                 var paths = mismatches().Select(i => i.assetPath).ToArray();
                 if (paths.Length == 0) return;
@@ -35,7 +35,7 @@ namespace Thry.ThryEditor
                 {
                     try
                     {
-                        if (root.panel == null || !RetainedMaterialModel.HasValidTargets(Model.Editor) || !Model.CanEdit(property)) return;
+                        if (root.panel == null || !RetainedMaterialModel.HasValidTargets(Model.Editor)) return;
                         foreach (var importer in mismatches().Where(i => paths.Contains(i.assetPath)))
                         {
                             Undo.RecordObject(importer, "Fix normal map import");
@@ -80,8 +80,8 @@ namespace Thry.ThryEditor
             Track(warning, () =>
             {
                 warning.style.display = mismatches().Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                fix.SetEnabled(!pending && Model.CanEdit(property));
-                fixBC5.SetEnabled(!pending && Model.CanEdit(property));
+                fix.SetEnabled(!pending);
+                fixBC5.SetEnabled(!pending);
             });
         }
 
@@ -151,7 +151,7 @@ namespace Thry.ThryEditor
                         .Where(i => i != null && i.sRGBTexture != shouldHaveSRGB).Distinct().ToArray();
                     var fix = new Button(() =>
                     {
-                        if (!RetainedMaterialModel.HasValidTargets(Model.Editor) || !Model.CanEdit(property)) return;
+                        if (!RetainedMaterialModel.HasValidTargets(Model.Editor)) return;
                         foreach (var importer in mismatches())
                         {
                             Undo.RecordObject(importer, "Fix texture color space");
