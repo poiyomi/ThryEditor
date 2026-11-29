@@ -174,6 +174,7 @@ namespace Thry.ThryEditor
                 _fields.Track(button, () =>
                 {
                     bool locked = shader.IsLockedMaterial;
+                    button.EnableInClassList("thry-lock-locked", locked); button.EnableInClassList("thry-lock-unlocked", !locked);
                     lockText.text = locked ? RetainedText.Get(Model.Shader, "unlock_short", "Unlock") : RetainedText.Get(Model.Shader, "lock_short", "Lock");
                     button.tooltip = locked ? RetainedText.Get(Model.Shader, "unlock_shader", "Unlock Shader") : RetainedText.Get(Model.Shader, "lock_shader", "Lock In Optimized Shader");
                     if (drawnOpen != locked) { drawnOpen = locked; lockIcon.MarkDirtyRepaint(); }

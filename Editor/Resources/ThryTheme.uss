@@ -80,6 +80,10 @@
     --thry-monokai-pink-surface-pressed: #683345;
     --thry-monokai-pink-surface-disabled: #4e4146;
     --thry-monokai-green: #a6e22e;
+    --thry-monokai-green-surface: #4f7426;
+    --thry-monokai-green-surface-hover: #5c8431;
+    --thry-monokai-green-surface-pressed: #43641f;
+    --thry-monokai-green-surface-disabled: #434e3a;
     --thry-monokai-yellow: #e6db74;
     --thry-monokai-orange: #fd971f;
     --thry-monokai-cyan: #66d9ef;
@@ -96,6 +100,10 @@
     --thry-monokai-pink-surface-pressed: #d3839f;
     --thry-monokai-pink-surface-disabled: #d2c4c9;
     --thry-monokai-green: #638f14;
+    --thry-monokai-green-surface: #a8d08a;
+    --thry-monokai-green-surface-hover: #b6dc9a;
+    --thry-monokai-green-surface-pressed: #97c277;
+    --thry-monokai-green-surface-disabled: #c6d0bf;
     --thry-monokai-yellow: #82721e;
     --thry-monokai-orange: #b86509;
     --thry-monokai-cyan: #16798b;
@@ -5664,6 +5672,21 @@
 .thry-inspector .thry-lock-button,
 .thry-inspector.thry-light .thry-lock-button {
     -unity-font-style: bold;
+}
+
+/* The lock button is green while the material can be edited and red once it is locked. */
+.thry-inspector .thry-lock-button.thry-lock-unlocked {
+    --thry-button-background: var(--thry-monokai-green-surface);
+    --thry-button-hover-background: var(--thry-monokai-green-surface-hover);
+    --thry-button-pressed-background: var(--thry-monokai-green-surface-pressed);
+    --thry-button-disabled-background: var(--thry-monokai-green-surface-disabled);
+}
+
+.thry-inspector .thry-lock-button.thry-lock-locked {
+    --thry-button-background: var(--thry-monokai-pink-surface);
+    --thry-button-hover-background: var(--thry-monokai-pink-surface-hover);
+    --thry-button-pressed-background: var(--thry-monokai-pink-surface-pressed);
+    --thry-button-disabled-background: var(--thry-monokai-pink-surface-disabled);
 }
 
 .thry-inspector .thry-rendering-mode .unity-base-popup-field__input,
