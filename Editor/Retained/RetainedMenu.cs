@@ -22,6 +22,7 @@ namespace Thry.ThryEditor
             internal bool Separator;
             internal List<Item> Children;
             internal Action<Painter2D, VisualElement> IconDraw;
+            internal string ClassName;
         }
         readonly List<VisualElement> _rows = new List<VisualElement>();
         readonly List<Label> _captions = new List<Label>();
@@ -184,7 +185,7 @@ namespace Thry.ThryEditor
                     level = branch.Children;
                 }
                 level.Add(new Item { Text = path[path.Length - 1], Action = original.Action, Checked = original.Checked,
-                    Separator = original.Separator, Children = original.Children, IconDraw = original.IconDraw });
+                    Separator = original.Separator, Children = original.Children, IconDraw = original.IconDraw, ClassName = original.ClassName });
             }
             return root.ToArray();
         }
@@ -250,6 +251,7 @@ namespace Thry.ThryEditor
             {
                 int index = i; var item = _items[i]; var row = new VisualElement();
                 row.AddToClassList(item.Separator ? "thry-menu-separator" : "thry-menu-item");
+                if (item.ClassName != null) row.AddToClassList(item.ClassName);
                 if (!item.Separator)
                 {
                     var check = new Label(item.Checked ? "\u2713" : ""); check.AddToClassList("thry-menu-check"); row.Add(check);

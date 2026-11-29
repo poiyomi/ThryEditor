@@ -126,7 +126,7 @@
     --thry-dropdown-background: var(--thry-surface-color);
     --thry-dropdown-hover-background: var(--thry-hover-color);
     --thry-selection-background: #435563;
-    --thry-channel-r-color: var(--thry-monokai-pink);
+    --thry-channel-r-color: #ff7a93;
     --thry-channel-g-color: var(--thry-monokai-green);
     --thry-channel-b-color: var(--thry-monokai-cyan);
     --thry-channel-a-color: var(--thry-monokai-foreground);
@@ -9593,6 +9593,71 @@
    on-state text. This follows the tint rules to win the specificity tie. */
 .thry-inspector .thry-channel-buttons > Button.thry-selected {
     color: var(--thry-toggle-on-text-color);
+}
+
+/* A mask channel beside a slider is a single channel button showing the picked letter. It opens the channel list. */
+.thry-inspector .thry-with-reference > .thry-channel-chip-host {
+    flex-grow: 0;
+    flex-basis: auto;
+    flex-shrink: 0;
+}
+
+.thry-inspector .thry-channel-chip {
+    flex-grow: 0;
+    margin-left: 0;
+}
+
+.thry-inspector .thry-channel-chip > Button {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 0;
+    flex-basis: auto;
+    width: 34px;
+    margin: 0;
+    padding: 0 var(--thry-space-3);
+}
+
+.thry-inspector .thry-channel-chip-caption {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    font-size: var(--thry-font-size);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--thry-value-color);
+}
+
+.thry-inspector .thry-channel-chip-off {
+    flex-grow: 1;
+    align-self: stretch;
+    color: var(--thry-muted-color);
+}
+
+.thry-inspector .thry-channel-chip .unity-base-popup-field__arrow {
+    width: 9px;
+    flex-shrink: 0;
+    margin-left: var(--thry-space-2);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.thry-inspector .thry-channel-chip-caption.thry-channel-r,
+.thry-dropdown-menu .thry-menu-item.thry-channel-r Label {
+    color: var(--thry-channel-r-color);
+}
+
+.thry-inspector .thry-channel-chip-caption.thry-channel-g,
+.thry-dropdown-menu .thry-menu-item.thry-channel-g Label {
+    color: var(--thry-channel-g-color);
+}
+
+.thry-inspector .thry-channel-chip-caption.thry-channel-b,
+.thry-dropdown-menu .thry-menu-item.thry-channel-b Label {
+    color: var(--thry-channel-b-color);
+}
+
+.thry-inspector .thry-channel-chip-caption.thry-channel-a,
+.thry-dropdown-menu .thry-menu-item.thry-channel-a Label {
+    color: var(--thry-channel-a-color);
 }
 
 /* Footer icons sit beside the credit while they fit. Below that they move under it,

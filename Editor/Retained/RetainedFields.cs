@@ -216,6 +216,7 @@ namespace Thry.ThryEditor
             {
                 Enumeration(input, property, enumeration, !inline, chip);
                 if (input.Q(className: "thry-theme-chip") != null) root.AddToClassList("thry-theme-chip-host");
+                if (input.Q(className: "thry-channel-chip") != null) root.AddToClassList("thry-channel-chip-host");
                 return root;
             }
             if (attributes.Any(a => a.Name.Contains("Toggle"))) { Toggle(input, property); return root; }
@@ -592,6 +593,7 @@ namespace Thry.ThryEditor
             if (property.MaterialProperty.name == "_PathSourceDirR" || property.MaterialProperty.name == "_PathSourceDirG"
                 || property.MaterialProperty.name == "_PathSourceDirB" || property.MaterialProperty.name == "_PathSourceDirA")
                 names = names.Select(n => n == "UV X Axis" ? "X axis" : n == "UV Y Axis" ? "Y axis" : n).ToArray();
+            int white = Array.IndexOf(names, "White");
             names = names.Select(n => Model.Shader.Locale.Get(n,n)).ToArray();
             bool channels = new[] { "R", "G", "B", "A" }.All(channel => names.Contains(channel));
             if (buttons && names.Length >= 2 && names.Length <= (channels ? 6 : 4) && names.Sum(n => n.Length) <= 22 && !(property.Options.on_value_actions?.Length > 0)
@@ -635,6 +637,7 @@ namespace Thry.ThryEditor
                 });
                 parent.Add(group); return;
             }
+            if (chip && channels && names.Length <= 6) { ChannelChip(parent, property, names, values, white); return; }
             var labels = new EnumLabels.Source(property.MaterialProperty.name, names);
             var field = new DropdownField(names.ToList(), 0); field.AddToClassList("thry-input"); field.name = "value-" + property.MaterialProperty.name;
             BindProperty(field, property);
@@ -645,6 +648,63 @@ namespace Thry.ThryEditor
             });
             field.RegisterValueChangedCallback(e => { int index = Array.IndexOf(names, e.newValue); if(index >= 0) Model.Number(property, values[index]); }); parent.Add(field);
             if (chip && values.Length == 13 && property.MaterialProperty.name.EndsWith("ThemeIndex", StringComparison.Ordinal)) ThemeChip(field, property);
+        }
+        // A mask channel beside another control: the picked channel's letter in its color, opening the channel list.
+        // A choice that reads no channel is drawn instead: a dot for White, a cross for any other.
+        private void ChannelChip(VisualElement parent, ShaderProperty property, string[] names, float[] values, int white)
+        {
+            var group = new VisualElement { name = "value-" + property.MaterialProperty.name };
+            group.AddToClassList("thry-enum-buttons"); group.AddToClassList("thry-channel-chip");
+            BindProperty(group, property);
+            Func<string, string> channelClass = n => n.Length == 1 && "RGBA".Contains(n) ? "thry-channel-" + n.ToLowerInvariant() : null;
+            var button = new Button();
+            var caption = new Label { pickingMode = PickingMode.Ignore }; caption.AddToClassList("thry-channel-chip-caption"); button.Add(caption);
+            var off = new VisualElement { pickingMode = PickingMode.Ignore }; off.AddToClassList("thry-channel-chip-off"); button.Add(off);
+            bool dot = false;
+            off.generateVisualContent += context =>
+            {
+                var painter = context.painter2D; var center = off.contentRect.center; const float r = 3.5f;
+                painter.strokeColor = off.resolvedStyle.color; painter.lineWidth = 1.5f; painter.lineCap = LineCap.Round;
+                if (dot)
+                {
+                    painter.fillColor = Color.white; painter.lineWidth = 1;
+                    painter.BeginPath(); painter.Arc(center, r + .5f, 0, 360); painter.Fill(); painter.Stroke();
+                    return;
+                }
+                painter.BeginPath(); painter.MoveTo(center + new Vector2(-r, -r)); painter.LineTo(center + new Vector2(r, r)); painter.Stroke();
+                painter.BeginPath(); painter.MoveTo(center + new Vector2(r, -r)); painter.LineTo(center + new Vector2(-r, r)); painter.Stroke();
+            };
+            var arrow = new VisualElement { pickingMode = PickingMode.Ignore }; arrow.AddToClassList(BasePopupField<string, string>.arrowUssClassName); button.Add(arrow);
+            button.clicked += () =>
+            {
+                if (!Model.CanEdit(property)) return;
+                var p = property.MaterialProperty; float current = p.GetNumber();
+                RetainedMenu.Open(button.worldBound, button, names.Select((n, i) => new RetainedMenu.Item
+                {
+                    Text = n, ClassName = channelClass(n), Checked = !p.hasMixedValue && values[i] == current,
+                    Action = () => { if (Model.CanEdit(property)) Model.Number(property, values[i]); }
+                }));
+            };
+            string shown = null;
+            TrackVisible(button, () =>
+            {
+                var p = property.MaterialProperty;
+                int selected = Array.IndexOf(values, p.GetNumber());
+                string text = p.hasMixedValue ? "—" : selected < 0 ? "?" : names[selected];
+                if (text != shown)
+                {
+                    if (shown != null && channelClass(shown) != null) caption.RemoveFromClassList(channelClass(shown));
+                    if (channelClass(text) != null) caption.AddToClassList(channelClass(text));
+                    caption.text = shown = text;
+                    bool none = !p.hasMixedValue && selected >= 0 && channelClass(text) == null;
+                    caption.style.display = none ? DisplayStyle.None : DisplayStyle.Flex;
+                    off.style.display = none ? DisplayStyle.Flex : DisplayStyle.None;
+                    button.tooltip = none ? text : null;
+                    dot = none && selected == white; off.MarkDirtyRepaint();
+                }
+                button.SetEnabled(Model.CanEdit(property));
+            });
+            group.Add(button); parent.Add(group);
         }
         private static readonly Dictionary<string,Type> EnumTypes = new Dictionary<string,Type>();
         private static Type ResolveEnumType(string name)
