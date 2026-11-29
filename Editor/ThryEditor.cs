@@ -314,6 +314,15 @@ namespace Thry
 
         private bool HasThryHideInInspectorAttribute(MaterialProperty p)
         {
+            // A cross-shader selection is laid out from several shaders, and the first one may not declare this property.
+            if (IsCrossEditor)
+            {
+                foreach (var target in p.targets)
+                {
+                    var material = target as Material;
+                    if (material != null && GetThryHiddenProperties(SectionLock.GetSourceShader(material.shader) ?? material.shader).Contains(p.name)) return true;
+                }
+            }
             if (Shader == null) return false;
             return GetThryHiddenProperties(Shader).Contains(p.name);
         }
