@@ -94,6 +94,7 @@ The first block is the shape, sizing, spacing, and typography source for the ret
 | `--thry-radius-compact`, `--thry-radius-round`, `--thry-radius-switch` | Badges, small controls, and switches |
 | `--thry-border-width`, `--thry-border-width-strong` | Existing thin and strong borders |
 | `--thry-control-height`, `--thry-button-height`, `--thry-toolbar-height`, `--thry-window-control-height` | Common control heights |
+| `--thry-uv-cell-height` | UV Tile Discard / Face Discard tiles: 6px above the property height (24, 26, or 28px) so the discard checkbox clears the tile border |
 | `--thry-section-height`, `--thry-nested-section-height` | Section density |
 | `--thry-type-*`, `--thry-font-size` | Titles, headings, field labels, small text, captions |
 | `--thry-space-*` | Shared positive padding and margin steps |

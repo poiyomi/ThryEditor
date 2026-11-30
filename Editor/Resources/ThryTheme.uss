@@ -23,6 +23,7 @@
     --thry-border-width-strong: 2px;
     --thry-control-height: 22px;
     --thry-texture-slot-size: 21px;
+    --thry-uv-cell-height: 28px;
     --thry-button-height: 24px;
     --thry-toolbar-height: 26px;
     --thry-window-control-height: 28px;
@@ -579,28 +580,34 @@
     position: absolute;
 }
 
-/* Native material controls share one responsive label/value grid. */
+/* Native material controls share one responsive label/value grid.
+   UV tiles sit 6px above the control height so the discard checkbox keeps a
+   few pixels of clearance inside the tile border at every property height. */
 .thry-material-controls {
     --thry-control-height: 18px;
     --thry-texture-slot-size: 17px;
     --thry-property-checkbox-size: 16px;
+    --thry-uv-cell-height: 24px;
     margin: 0 var(--thry-space-3);
 }
 
 .thry-property-height-18 .thry-material-controls {
     --thry-control-height: 18px;
     --thry-texture-slot-size: 17px;
+    --thry-uv-cell-height: 24px;
 }
 
 .thry-property-height-20 .thry-material-controls {
     --thry-control-height: 20px;
     --thry-texture-slot-size: 19px;
     --thry-property-checkbox-size: 18px;
+    --thry-uv-cell-height: 26px;
 }
 
 .thry-property-height-22 .thry-material-controls {
     --thry-control-height: 22px;
     --thry-texture-slot-size: 21px;
+    --thry-uv-cell-height: 28px;
     --thry-property-checkbox-size: 18px;
 }
 
@@ -8422,7 +8429,7 @@
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
-    height: var(--thry-control-height);
+    height: var(--thry-uv-cell-height);
     margin: var(--thry-space-2);
     padding: 0 var(--thry-space-4);
     border-radius: var(--thry-radius-button);
