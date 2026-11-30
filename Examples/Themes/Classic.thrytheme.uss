@@ -11,7 +11,8 @@
    pressed buttons, selected buttons, and a dropdown while its menu is open (thry-menu-open
    on the dropdown). The on state of enum choice buttons, ButtonVector, Vector4Toggles and
    multi-float tiles is pushed in and blue, like the default theme, and green while High
-   Contrast is on. The Lock button is raised and green while the material can be edited,
+   Contrast is on. Discarded UV tiles are pushed in and in the default theme's discard
+   pink. The Lock button is raised and green while the material can be edited,
    red once it is locked. The render queue box beside the rendering mode is raised like
    the buttons around it rather than inset like a text field. */
 
@@ -276,6 +277,28 @@
 .thry-inspector.thry-light.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:disabled {
     --thry-gradient-top: #7b9c6c;
     --thry-gradient-bottom: #8cad7d;
+}
+
+/* Discarded UV tiles: pushed in like the other on states, in the default theme's
+   discard pink. The base theme keeps their pink outline. */
+.thry-inspector.thry-light Button.thry-uv-cell.thry-uv-discarded {
+    --thry-gradient-top: #961a49;
+    --thry-gradient-bottom: #b01e56;
+}
+
+.thry-inspector.thry-light Button.thry-uv-cell.thry-uv-discarded:hover {
+    --thry-gradient-top: #a11f51;
+    --thry-gradient-bottom: #bd245f;
+}
+
+.thry-inspector.thry-light Button.thry-uv-cell.thry-uv-discarded:enabled:active {
+    --thry-gradient-top: #81153f;
+    --thry-gradient-bottom: #98194a;
+}
+
+.thry-inspector.thry-light Button.thry-uv-cell.thry-uv-discarded:disabled {
+    --thry-gradient-top: #be879c;
+    --thry-gradient-bottom: #cf93aa;
 }
 
 .thry-inspector.thry-light .thry-root-section > .thry-section-header {
@@ -543,6 +566,28 @@
 .thry-inspector.thry-dark.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:disabled {
     --thry-gradient-top: #36492a;
     --thry-gradient-bottom: #445d33;
+}
+
+/* Discarded UV tiles: pushed in like the other on states, in the default theme's
+   discard pink. The base theme keeps their pink outline. */
+.thry-inspector.thry-dark Button.thry-uv-cell.thry-uv-discarded {
+    --thry-gradient-top: #981f51;
+    --thry-gradient-bottom: #b3265f;
+}
+
+.thry-inspector.thry-dark Button.thry-uv-cell.thry-uv-discarded:hover {
+    --thry-gradient-top: #a22558;
+    --thry-gradient-bottom: #bf2b68;
+}
+
+.thry-inspector.thry-dark Button.thry-uv-cell.thry-uv-discarded:enabled:active {
+    --thry-gradient-top: #851a46;
+    --thry-gradient-bottom: #9c1f52;
+}
+
+.thry-inspector.thry-dark Button.thry-uv-cell.thry-uv-discarded:disabled {
+    --thry-gradient-top: #5e3444;
+    --thry-gradient-bottom: #6e3d50;
 }
 
 .thry-inspector.thry-dark .thry-root-section > .thry-section-header {
