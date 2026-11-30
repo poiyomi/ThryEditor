@@ -10,8 +10,10 @@
    Pressed surfaces are "pushed in": darker at the top than at the bottom. That covers
    pressed buttons, selected buttons, and a dropdown while its menu is open (thry-menu-open
    on the dropdown). The on state of enum choice buttons, ButtonVector, Vector4Toggles and
-   multi-float tiles is pushed in and green. The render queue box beside the rendering mode
-   is raised like the buttons around it rather than inset like a text field. */
+   multi-float tiles is pushed in and blue, like the default theme, and green while High
+   Contrast is on. The Lock button is raised and green while the material can be edited,
+   red once it is locked. The render queue box beside the rendering mode is raised like
+   the buttons around it rather than inset like a text field. */
 
 /* Both skins: square section bars like the old component headers. */
 .thry-inspector, .thry-dropdown-menu {
@@ -65,15 +67,25 @@
     --thry-button-disabled-background: #b4b4b4;
     --thry-disabled-background: #cfcfcf;
     --thry-disabled-border: #b0b0b0;
-    /* On-state toggles are green; the gradients below push them in. */
+    /* On-state toggles are the default theme's blue, or green with High Contrast;
+       the gradients below push them in. */
+    --thry-toggle-on-background: #2e6a9c;
+    --thry-toggle-on-hover-background: #3374aa;
+    --thry-toggle-on-pressed-background: #285c87;
+    --thry-toggle-on-disabled-background: #93b0c8;
+    --thry-toggle-on-border-color: #1d4a70;
+    --thry-toggle-on-disabled-border-color: #3c5a73;
+    --thry-toggle-on-text-color: #ffffff;
+    --thry-toggle-on-disabled-text-color: #3a3a3a;
+}
+
+.thry-inspector.thry-light.thry-high-contrast {
     --thry-toggle-on-background: #2f6e14;
     --thry-toggle-on-hover-background: #377d18;
     --thry-toggle-on-pressed-background: #285e11;
     --thry-toggle-on-disabled-background: #86a877;
     --thry-toggle-on-border-color: #1e4a0a;
     --thry-toggle-on-disabled-border-color: #5f7a52;
-    --thry-toggle-on-text-color: #ffffff;
-    --thry-toggle-on-disabled-text-color: #3a3a3a;
 }
 
 .thry-inspector.thry-light Button {
@@ -144,6 +156,57 @@
     --thry-gradient-bottom: #dadada;
 }
 
+/* The Lock button is raised like the buttons around it, green while the material can be
+   edited and red once it is locked, built around the default theme's green and pink
+   surfaces. The fill tokens set its outline. */
+.thry-inspector.thry-light .thry-lock-button.thry-lock-unlocked {
+    --thry-button-background: #6f9a52;
+    --thry-button-hover-background: #658c4b;
+    --thry-button-pressed-background: #587a41;
+    --thry-button-disabled-background: #9ea699;
+    --thry-gradient-top: #c2e0aa;
+    --thry-gradient-bottom: #a8d08a;
+}
+
+.thry-inspector.thry-light .thry-lock-button.thry-lock-unlocked:hover {
+    --thry-gradient-top: #d0ecba;
+    --thry-gradient-bottom: #b6dc9a;
+}
+
+.thry-inspector.thry-light .thry-lock-button.thry-lock-unlocked:enabled:active {
+    --thry-gradient-top: #86b862;
+    --thry-gradient-bottom: #97c277;
+}
+
+.thry-inspector.thry-light .thry-lock-button.thry-lock-unlocked:disabled {
+    --thry-gradient-top: #d0d6cc;
+    --thry-gradient-bottom: #c6d0bf;
+}
+
+.thry-inspector.thry-light .thry-lock-button.thry-lock-locked {
+    --thry-button-background: #a85d78;
+    --thry-button-hover-background: #99556d;
+    --thry-button-pressed-background: #85495f;
+    --thry-button-disabled-background: #a89da1;
+    --thry-gradient-top: #ecb6c9;
+    --thry-gradient-bottom: #df96b0;
+}
+
+.thry-inspector.thry-light .thry-lock-button.thry-lock-locked:hover {
+    --thry-gradient-top: #f5cad9;
+    --thry-gradient-bottom: #e8aac0;
+}
+
+.thry-inspector.thry-light .thry-lock-button.thry-lock-locked:enabled:active {
+    --thry-gradient-top: #cb6e8f;
+    --thry-gradient-bottom: #d3839f;
+}
+
+.thry-inspector.thry-light .thry-lock-button.thry-lock-locked:disabled {
+    --thry-gradient-top: #d7d1d3;
+    --thry-gradient-bottom: #d2c4c9;
+}
+
 .thry-inspector.thry-light .thry-section-header {
     --thry-gradient-top: #ececec;
     --thry-gradient-bottom: #bcbcbc;
@@ -165,27 +228,52 @@
 }
 
 /* On state of enum choice buttons, ButtonVector, Vector4Toggles and multi-float tiles:
-   pushed in and green. The base theme keeps their outline in every state. */
+   pushed in and blue, or green with High Contrast. The base theme keeps their outline
+   in every state. */
 .thry-inspector.thry-light .thry-enum-buttons > Button.thry-selected,
 .thry-inspector.thry-light .thry-multi-value-controls > Button.thry-selected {
-    --thry-gradient-top: #255810;
-    --thry-gradient-bottom: #357918;
+    --thry-gradient-top: #275a85;
+    --thry-gradient-bottom: #2e6a9c;
 }
 
 .thry-inspector.thry-light .thry-enum-buttons > Button.thry-selected:hover,
 .thry-inspector.thry-light .thry-multi-value-controls > Button.thry-selected:hover {
-    --thry-gradient-top: #2a6213;
-    --thry-gradient-bottom: #3a841a;
+    --thry-gradient-top: #2b6391;
+    --thry-gradient-bottom: #3374aa;
 }
 
 .thry-inspector.thry-light .thry-enum-buttons > Button.thry-selected:enabled:active,
 .thry-inspector.thry-light .thry-multi-value-controls > Button.thry-selected:enabled:active {
-    --thry-gradient-top: #1f4b0d;
-    --thry-gradient-bottom: #2d6a13;
+    --thry-gradient-top: #224e73;
+    --thry-gradient-bottom: #285c87;
 }
 
 .thry-inspector.thry-light .thry-enum-buttons > Button.thry-selected:disabled,
 .thry-inspector.thry-light .thry-multi-value-controls > Button.thry-selected:disabled {
+    --thry-gradient-top: #87a2b8;
+    --thry-gradient-bottom: #93b0c8;
+}
+
+.thry-inspector.thry-light.thry-high-contrast .thry-enum-buttons > Button.thry-selected,
+.thry-inspector.thry-light.thry-high-contrast .thry-multi-value-controls > Button.thry-selected {
+    --thry-gradient-top: #255810;
+    --thry-gradient-bottom: #357918;
+}
+
+.thry-inspector.thry-light.thry-high-contrast .thry-enum-buttons > Button.thry-selected:hover,
+.thry-inspector.thry-light.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:hover {
+    --thry-gradient-top: #2a6213;
+    --thry-gradient-bottom: #3a841a;
+}
+
+.thry-inspector.thry-light.thry-high-contrast .thry-enum-buttons > Button.thry-selected:enabled:active,
+.thry-inspector.thry-light.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:enabled:active {
+    --thry-gradient-top: #1f4b0d;
+    --thry-gradient-bottom: #2d6a13;
+}
+
+.thry-inspector.thry-light.thry-high-contrast .thry-enum-buttons > Button.thry-selected:disabled,
+.thry-inspector.thry-light.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:disabled {
     --thry-gradient-top: #7b9c6c;
     --thry-gradient-bottom: #8cad7d;
 }
@@ -233,15 +321,25 @@
     --thry-button-disabled-background: #2e2e2e;
     --thry-disabled-background: #333333;
     --thry-disabled-border: #2a2a2a;
-    /* On-state toggles are green; the gradients below push them in. */
+    /* On-state toggles are the default theme's blue, or green with High Contrast;
+       the gradients below push them in. */
+    --thry-toggle-on-background: #3a6d96;
+    --thry-toggle-on-hover-background: #4277a2;
+    --thry-toggle-on-pressed-background: #335f84;
+    --thry-toggle-on-disabled-background: #3d5263;
+    --thry-toggle-on-border-color: #1c3650;
+    --thry-toggle-on-disabled-border-color: #25313b;
+    --thry-toggle-on-text-color: #ffffff;
+    --thry-toggle-on-disabled-text-color: #b4b4b4;
+}
+
+.thry-inspector.thry-dark.thry-high-contrast {
     --thry-toggle-on-background: #3a751b;
     --thry-toggle-on-hover-background: #407f1e;
     --thry-toggle-on-pressed-background: #326817;
     --thry-toggle-on-disabled-background: #445d33;
     --thry-toggle-on-border-color: #16310a;
     --thry-toggle-on-disabled-border-color: #2a3622;
-    --thry-toggle-on-text-color: #ffffff;
-    --thry-toggle-on-disabled-text-color: #b4b4b4;
 }
 
 .thry-inspector.thry-dark Button {
@@ -311,6 +409,62 @@
     --thry-gradient-bottom: #424242;
 }
 
+/* The Lock button is raised like the buttons around it, green while the material can be
+   edited and red once it is locked, built around the default theme's green and pink
+   surfaces. The fill tokens set its outline. The label is white because Classic's gray
+   button text is too faint on the lighter top of these gradients. */
+.thry-inspector.thry-dark .thry-lock-button {
+    --thry-action-text-color: #ffffff;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-unlocked {
+    --thry-button-background: #2c4414;
+    --thry-button-hover-background: #344b1c;
+    --thry-button-pressed-background: #263912;
+    --thry-button-disabled-background: #2f3729;
+    --thry-gradient-top: #5f8a33;
+    --thry-gradient-bottom: #4f7426;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-unlocked:hover {
+    --thry-gradient-top: #68953b;
+    --thry-gradient-bottom: #5c8431;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-unlocked:enabled:active {
+    --thry-gradient-top: #3b5919;
+    --thry-gradient-bottom: #43641f;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-unlocked:disabled {
+    --thry-gradient-top: #49573f;
+    --thry-gradient-bottom: #434e3a;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-locked {
+    --thry-button-background: #45212e;
+    --thry-button-hover-background: #4f2a37;
+    --thry-button-pressed-background: #3b1d27;
+    --thry-button-disabled-background: #372e31;
+    --thry-gradient-top: #8f4b63;
+    --thry-gradient-bottom: #793c51;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-locked:hover {
+    --thry-gradient-top: #9c566f;
+    --thry-gradient-bottom: #8a4960;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-locked:enabled:active {
+    --thry-gradient-top: #5d2b3c;
+    --thry-gradient-bottom: #683345;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-locked:disabled {
+    --thry-gradient-top: #57474d;
+    --thry-gradient-bottom: #4e4146;
+}
+
 .thry-inspector.thry-dark .thry-section-header {
     --thry-gradient-top: #5a5a5a;
     --thry-gradient-bottom: #393939;
@@ -341,27 +495,52 @@
 }
 
 /* On state of enum choice buttons, ButtonVector, Vector4Toggles and multi-float tiles:
-   pushed in and green. The base theme keeps their outline in every state. */
+   pushed in and blue, or green with High Contrast. The base theme keeps their outline
+   in every state. */
 .thry-inspector.thry-dark .thry-enum-buttons > Button.thry-selected,
 .thry-inspector.thry-dark .thry-multi-value-controls > Button.thry-selected {
-    --thry-gradient-top: #29530f;
-    --thry-gradient-bottom: #3a751b;
+    --thry-gradient-top: #315c80;
+    --thry-gradient-bottom: #3a6d96;
 }
 
 .thry-inspector.thry-dark .thry-enum-buttons > Button.thry-selected:hover,
 .thry-inspector.thry-dark .thry-multi-value-controls > Button.thry-selected:hover {
-    --thry-gradient-top: #2e5c12;
-    --thry-gradient-bottom: #407f1e;
+    --thry-gradient-top: #38658a;
+    --thry-gradient-bottom: #4277a2;
 }
 
 .thry-inspector.thry-dark .thry-enum-buttons > Button.thry-selected:enabled:active,
 .thry-inspector.thry-dark .thry-multi-value-controls > Button.thry-selected:enabled:active {
-    --thry-gradient-top: #22460c;
-    --thry-gradient-bottom: #326817;
+    --thry-gradient-top: #2b5170;
+    --thry-gradient-bottom: #335f84;
 }
 
 .thry-inspector.thry-dark .thry-enum-buttons > Button.thry-selected:disabled,
 .thry-inspector.thry-dark .thry-multi-value-controls > Button.thry-selected:disabled {
+    --thry-gradient-top: #344654;
+    --thry-gradient-bottom: #3d5263;
+}
+
+.thry-inspector.thry-dark.thry-high-contrast .thry-enum-buttons > Button.thry-selected,
+.thry-inspector.thry-dark.thry-high-contrast .thry-multi-value-controls > Button.thry-selected {
+    --thry-gradient-top: #29530f;
+    --thry-gradient-bottom: #3a751b;
+}
+
+.thry-inspector.thry-dark.thry-high-contrast .thry-enum-buttons > Button.thry-selected:hover,
+.thry-inspector.thry-dark.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:hover {
+    --thry-gradient-top: #2e5c12;
+    --thry-gradient-bottom: #407f1e;
+}
+
+.thry-inspector.thry-dark.thry-high-contrast .thry-enum-buttons > Button.thry-selected:enabled:active,
+.thry-inspector.thry-dark.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:enabled:active {
+    --thry-gradient-top: #22460c;
+    --thry-gradient-bottom: #326817;
+}
+
+.thry-inspector.thry-dark.thry-high-contrast .thry-enum-buttons > Button.thry-selected:disabled,
+.thry-inspector.thry-dark.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:disabled {
     --thry-gradient-top: #36492a;
     --thry-gradient-bottom: #445d33;
 }
