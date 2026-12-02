@@ -85,7 +85,7 @@ namespace Thry.ThryEditor
             bool rebind = window._material != material || window._properties == null || !window._properties.SequenceEqual(properties);
             if (window._drag != Drag.None) window.EndDrag(true);
             window._material = material; window._properties = properties.ToArray(); window._label = label;
-            window.titleContent = new GUIContent("Decal Canvas", material.name + " · " + label);
+            window.titleContent = new GUIContent(window.Text ? "Text Canvas" : "Decal Canvas", material.name + " · " + label);
             window._renderer = renderer; window._resolve = resolve;
             if (rebind) window.FitUV();
             window.Synchronize();
@@ -127,12 +127,12 @@ namespace Thry.ThryEditor
             root.AddToClassList("thry-decal-canvas-window");
             var toolbar = new VisualElement(); toolbar.AddToClassList("thry-decal-canvas-toolbar"); root.Add(toolbar);
             var position = Group(toolbar, "Position");
-            _positionX = Field(position, "X", "decal-canvas-position-x", "0.###", "Move Decal", (state, v) => { state.Position.x = v; return state; });
-            _positionY = Field(position, "Y", "decal-canvas-position-y", "0.###", "Move Decal", (state, v) => { state.Position.y = v; return state; });
-            _rotation = Field(Group(toolbar, null), "Rotation", "decal-canvas-rotation", "0.##", "Rotate Decal", (state, v) => { state.Rotation = v; return state; });
+            _positionX = Field(position, "X", "decal-canvas-position-x", "0.###", "Move", (state, v) => { state.Position.x = v; return state; });
+            _positionY = Field(position, "Y", "decal-canvas-position-y", "0.###", "Move", (state, v) => { state.Position.y = v; return state; });
+            _rotation = Field(Group(toolbar, null), "Rotation", "decal-canvas-rotation", "0.##", "Rotate", (state, v) => { state.Rotation = v; return state; });
             var scale = Group(toolbar, "Scale");
-            _scaleX = Field(scale, "X", "decal-canvas-scale-x", "0.###", "Scale Decal", (state, v) => { state.Scale.x = v; return state; });
-            _scaleY = Field(scale, "Y", "decal-canvas-scale-y", "0.###", "Scale Decal", (state, v) => { state.Scale.y = v; return state; });
+            _scaleX = Field(scale, "X", "decal-canvas-scale-x", "0.###", "Scale", (state, v) => { state.Scale.x = v; return state; });
+            _scaleY = Field(scale, "Y", "decal-canvas-scale-y", "0.###", "Scale", (state, v) => { state.Scale.y = v; return state; });
             var spacer = new VisualElement(); spacer.AddToClassList("thry-decal-canvas-spacer"); toolbar.Add(spacer);
             _meshToggle = new Toggle { text = "Mesh UVs", name = "decal-canvas-mesh", value = _showMesh, tooltip = "Show the UV layout of the selected mesh" };
             _meshToggle.RegisterValueChangedCallback(e => { _showMesh = e.newValue; Redraw(); });
@@ -191,7 +191,7 @@ namespace Thry.ThryEditor
             field.RegisterValueChangedCallback(e =>
             {
                 if (e.newValue.ToString(format, CultureInfo.InvariantCulture) == e.previousValue.ToString(format, CultureInfo.InvariantCulture)) Synchronize(true);
-                else Edit(undo, state => change(state, e.newValue));
+                else Edit(Undone(undo), state => change(state, e.newValue));
             });
             group.Add(field); return field;
         }
@@ -234,10 +234,10 @@ namespace Thry.ThryEditor
         {
             if (!Valid) return null;
             var s = Read();
-            var texture = _material.HasProperty(_properties[0]) ? _material.GetTexture(_properties[0]) : null;
+            var texture = Content();
             var main = MainTexture(out var mainCoords);
             return string.Join("|", F(s.Position), F(s.Scale), F(s.Sides), s.Rotation.ToString("R"), UVChannel, texture.GetObjectId(),
-                main.GetObjectId(), F(new Vector4(mainCoords.x, mainCoords.y, mainCoords.width, mainCoords.height)),
+                main.GetObjectId(), F(new Vector4(mainCoords.x, mainCoords.y, mainCoords.width, mainCoords.height)), F(Aspect()),
                 Option("AspectRatioMode"), Option("SymmetryMode"), _material.IsLocked(), _material.shader.GetObjectId());
         }
 
@@ -299,9 +299,31 @@ namespace Thry.ThryEditor
             Sides = _material.GetVector(_properties[5]),
         };
 
+        bool Text => Valid && _material.shader.FindPropertyIndex(_properties[0]) is int index && index >= 0
+            && _material.shader.GetPropertyType(index) != UnityEngine.Rendering.ShaderPropertyType.Texture;
+
+        string Undone(string verb) => verb + (Text ? " Text" : " Decal");
+
+        Texture Content()
+        {
+            int index = _material.shader.FindPropertyIndex(_properties[0]);
+            return index >= 0 && _material.shader.GetPropertyType(index) == UnityEngine.Rendering.ShaderPropertyType.Texture ? _material.GetTexture(_properties[0]) : null;
+        }
+
+        // Text scales with what is typed: a line is an eighth of the UV tall at a scale of one.
+        Vector2 TextExtent()
+        {
+            var widths = _material.GetVector(OptionName("Lines"));
+            float width = 0;
+            int rows = 0;
+            for (int i = 0; i < 4; i++) if (widths[i] >= 0) { rows++; width = Mathf.Max(width, widths[i] / 64); }
+            return new Vector2(width * Mathf.Max(Option("LetterSpacing"), .01f), rows * Mathf.Max(Option("LineSpacing"), .01f)) / 8;
+        }
+
         Vector2 Aspect()
         {
-            var texture = _material.HasProperty(_properties[0]) ? _material.GetTexture(_properties[0]) : null;
+            if (OptionName("Lines") != null) return TextExtent();
+            var texture = Content();
             if (texture == null || texture.height == 0) return Vector2.one;
             float mode = Option("AspectRatioMode"), ratio = (float)texture.width / texture.height;
             if (mode == 1) return new Vector2(Mathf.Min(ratio, 1), Mathf.Min(1 / ratio, 1));
@@ -348,7 +370,7 @@ namespace Thry.ThryEditor
             if (e.type == EventType.Repaint)
             {
                 PaintOverlay(rect, box);
-                if (!editable) Message(rect, "Unlock the material to move the decal.");
+                if (!editable) Message(rect, Text ? "Unlock the material to move the text." : "Unlock the material to move the decal.");
                 if (_drag == Drag.None && editable) EditorGUIUtility.AddCursorRect(rect, _hover = Cursor(rect, box, e.mousePosition));
             }
         }
@@ -440,7 +462,7 @@ namespace Thry.ThryEditor
                 Undo.FlushUndoRecordObjects();
                 Apply(_start);
                 Undo.IncrementCurrentGroup();
-                Undo.RegisterCompleteObjectUndo(_material, drag == Drag.Move ? "Move Decal" : drag == Drag.Rotate ? "Rotate Decal" : "Scale Decal");
+                Undo.RegisterCompleteObjectUndo(_material, Undone(drag == Drag.Move ? "Move" : drag == Drag.Rotate ? "Rotate" : "Scale"));
                 Apply(final);
                 Undo.IncrementCurrentGroup();
             }
@@ -640,7 +662,7 @@ namespace Thry.ThryEditor
 
         void Quad(MeshGenerationContext context, Rect rect, Vector2[] corners, float alpha)
         {
-            var texture = _material.HasProperty(_properties[0]) ? _material.GetTexture(_properties[0]) : null;
+            var texture = Content();
             if (!(texture is Texture2D) && !(texture is RenderTexture)) texture = null;
             var mesh = texture != null ? context.Allocate(4, 6, texture) : context.Allocate(4, 6);
             Vector2 scale = texture != null ? _material.GetTextureScale(_properties[0]) : Vector2.one;

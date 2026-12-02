@@ -24,6 +24,9 @@ namespace Thry.ThryEditor
             Material activeMaterial = null;
             int activeUv = -1;
             Action update = null;
+            bool text = args.Length > 0 && Model.Shader.PropertyDictionary.TryGetValue(args[0], out var content)
+                && content.MaterialProperty.GetPropertyType() != ShaderPropertyType.Texture;
+            string noun = text ? "text" : "decal";
             Func<Renderer> findRenderer = () =>
             {
                 var material = Model.Shader.Materials.FirstOrDefault();
@@ -50,7 +53,7 @@ namespace Thry.ThryEditor
             Func<string> canvasUnavailable = () =>
             {
                 if (!RetainedMaterialModel.HasValidTargets(Model.Editor)) return "Select a material to use positioning tools.";
-                if (Model.Shader.Materials.Length != 1) return "Select one material to position its decal on the canvas.";
+                if (Model.Shader.Materials.Length != 1) return "Select one material to position its " + noun + " on the canvas.";
                 if (args.Length != 6 || args.Skip(1).Any(a => !Model.Shader.PropertyDictionary.ContainsKey(a))) return "Positioning properties are unavailable for this shader.";
                 if (args.Skip(2).Any(a => !Model.CanEdit(Model.Shader.PropertyDictionary[a]))) return "Unlock the positioning properties to use the canvas.";
                 return null;
@@ -124,12 +127,12 @@ namespace Thry.ThryEditor
                 handlesButton.EnableInClassList("thry-positioning-active", mode == DecalSceneTool.Mode.Handles);
                 canvasButton.EnableInClassList("thry-positioning-active", canvas);
                 raycastButton.SetEnabled(reason == null); handlesButton.SetEnabled(reason == null); canvasButton.SetEnabled(canvasReason == null);
-                raycastButton.tooltip = reason ?? "Place the decal on the mesh in the Scene view. Click to apply; Escape cancels.";
-                handlesButton.tooltip = reason ?? "Move, rotate, or scale the decal with scene handles. Use W, E, R, or T; Escape cancels.";
-                canvasButton.tooltip = canvasReason ?? "Move, scale, and rotate the decal on a flat UV canvas.";
+                raycastButton.tooltip = reason ?? "Place the " + noun + " on the mesh in the Scene view. Click to apply; Escape cancels.";
+                handlesButton.tooltip = reason ?? "Move, rotate, or scale the " + noun + " with scene handles. Use W, E, R, or T; Escape cancels.";
+                canvasButton.tooltip = canvasReason ?? "Move, scale, and rotate the " + noun + " on a flat UV canvas.";
                 status.text = mode == DecalSceneTool.Mode.Raycast ? "Click the mesh to place · Esc to cancel"
                     : mode == DecalSceneTool.Mode.Handles ? "W Move · E Rotate · R Scale · T Edges · Esc to cancel"
-                    : canvas ? "Drag the decal in the Decal Canvas window."
+                    : canvas ? (text ? "Drag the text in the Text Canvas window." : "Drag the decal in the Decal Canvas window.")
                     : reason ?? "Place on the mesh or adjust the values below.";
                 if (tool != null)
                 {
