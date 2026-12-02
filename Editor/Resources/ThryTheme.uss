@@ -4016,6 +4016,27 @@
     margin-top: var(--thry-space-2);
 }
 
+.thry-property-row.thry-text-input-row {
+    align-items: flex-start;
+}
+
+.thry-text-input-row > .thry-property-label {
+    margin-top: var(--thry-space-3);
+}
+
+.thry-material-controls .thry-property-value > .thry-text-input {
+    flex-grow: 1;
+    height: auto;
+    max-height: none;
+}
+
+.thry-material-controls .thry-text-input .unity-base-text-field__input {
+    height: auto;
+    min-height: 38px;
+    padding: var(--thry-space-3) var(--thry-space-6);
+    -unity-text-align: upper-left;
+}
+
 .thry-bit-grid {
     flex-grow: 1;
     min-width: 0;
