@@ -290,127 +290,6 @@ namespace Thry.ThryEditor
                 }
             }
         }
-        const int TextLines = 4;
-        static readonly System.Collections.Generic.Dictionary<int, (Hash128 Hash, float[] Advances, float Origin)> TextFonts = new System.Collections.Generic.Dictionary<int, (Hash128, float[], float)>();
-
-        // Measures a font's letters in 64ths of a cell of its 16 x 16 grid. A font draws its letters after the
-        // same empty margin, so a line is set from the origin, just inside that margin. A letter's advance runs
-        // from the origin to where its ink ends, plus the gap it starts with.
-        static float[] GlyphAdvances(Texture font, out float origin)
-        {
-            const int cell = 64, size = cell * 16, gap = 4;
-            var advances = new float[256];
-            origin = 0;
-            if (font == null)
-            {
-                for (int code = 0; code < 256; code++) advances[code] = 45;
-                return advances;
-            }
-            (Hash128 Hash, float[] Advances, float Origin) cached;
-            if (TextFonts.TryGetValue(font.GetInstanceID(), out cached) && cached.Hash == font.imageContentsHash)
-            {
-                origin = cached.Origin;
-                return cached.Advances;
-            }
-            var target = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
-            var previous = RenderTexture.active;
-            var pixels = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
-            Graphics.Blit(font, target);
-            RenderTexture.active = target;
-            pixels.ReadPixels(new Rect(0, 0, size, size), 0, 0);
-            RenderTexture.active = previous;
-            RenderTexture.ReleaseTemporary(target);
-            var colors = pixels.GetPixels32();
-            UnityEngine.Object.DestroyImmediate(pixels);
-            var left = new int[256];
-            var right = new int[256];
-            for (int code = 1; code < 256; code++)
-            {
-                left[code] = cell; right[code] = -1;
-                int x0 = (code - 1) % 16 * cell, y0 = size - cell - (code - 1) / 16 * cell;
-                for (int y = 0; y < cell; y++)
-                    for (int x = 0; x < cell; x++)
-                    {
-                        var c = colors[(y0 + y) * size + x0 + x];
-                        if (Mathf.Max(Mathf.Min(c.r, c.g), Mathf.Min(Mathf.Max(c.r, c.g), c.b)) < 128) continue;
-                        if (x < left[code]) left[code] = x;
-                        if (x > right[code]) right[code] = x;
-                    }
-            }
-            // A few letters, such as j, hang into the margin, so the lowest tenth is skipped.
-            var margins = Enumerable.Range('0', 'z' - '0' + 1).Where(code => char.IsLetterOrDigit((char)code) && right[code] >= 0).Select(code => left[code]).OrderBy(x => x).ToArray();
-            int margin = margins.Length > 0 ? margins[margins.Length / 10] : 0;
-            origin = Mathf.Max(margin - gap / 2, 0);
-            for (int code = 1; code < 256; code++)
-                if (right[code] >= 0) advances[code] = Mathf.Clamp(right[code] + 1 - origin + Mathf.Max(left[code] - margin, 0) + gap / 2, 1, cell - origin);
-            // A space has no ink. Fonts that give every letter one advance use it for the space too.
-            float space = advances['i'] > 0 && advances['M'] - advances['i'] < 3 ? advances['M'] : advances['n'] * .5f;
-            if (space <= 0) space = 20;
-            for (int code = 0; code < 256; code++) if (advances[code] == 0) advances[code] = space;
-            TextFonts[font.GetInstanceID()] = (font.imageContentsHash, advances, origin);
-            return advances;
-        }
-
-        // Live text gives every letter the widest letter's advance, so any text fits its slots.
-        static int LiveAdvance(float[] advances)
-        {
-            float widest = 0;
-            for (int code = '0'; code <= 'z'; code++) if (char.IsLetterOrDigit((char)code)) widest = Mathf.Max(widest, advances[code]);
-            return Mathf.Clamp(Mathf.RoundToInt(widest), 1, 64);
-        }
-
-        // Each component is one letter: its character code, plus 256 times its place. The place is the line times
-        // 4096 plus the letter's start along the line in 64ths of a font cell. Widths are in the same 64ths.
-        // Live text stores the bare code, because every letter is the same live advance wide.
-        static void PackText(string text, float[] advances, Vector4[] packed, out Vector4 widths, int live = 0)
-        {
-            widths = new Vector4(0, -1, -1, -1);
-            int line = 0, count = 0, pen = 0;
-            foreach (char c in text ?? "")
-            {
-                if (c == '\n')
-                {
-                    if (line == TextLines - 1) break;
-                    widths[++line] = 0; pen = 0; continue;
-                }
-                if (c < ' ' || count == packed.Length * 4) continue;
-                int code = c > 255 || (c >= 127 && c < 160) ? '?' : c;
-                int advance = live > 0 ? live : Mathf.Clamp(Mathf.RoundToInt(advances[code]), 1, 64);
-                if (pen + advance > 4032) continue;
-                packed[count >> 2][count & 3] = live > 0 ? code : code + 256 * (line * 4096 + pen);
-                pen += advance; count++; widths[line] = pen;
-            }
-        }
-
-        static string UnpackText(Vector4[] packed, Vector4 widths, int live = 0)
-        {
-            var text = new System.Text.StringBuilder();
-            int line = 0;
-            if (live > 0)
-            {
-                int slot = 0;
-                for (; line < TextLines && widths[line] >= 0; line++)
-                {
-                    if (line > 0) text.Append('\n');
-                    for (int end = Mathf.Min(slot + Mathf.RoundToInt(widths[line] / live), packed.Length * 4); slot < end; slot++)
-                    {
-                        int code = Mathf.RoundToInt(packed[slot >> 2][slot & 3]);
-                        text.Append(code < ' ' || code > 255 ? ' ' : (char)code);
-                    }
-                }
-                return text.ToString();
-            }
-            for (int index = 0; index < packed.Length * 4; index++)
-            {
-                int letter = Mathf.RoundToInt(packed[index >> 2][index & 3]);
-                if (letter <= 0) break;
-                for (; line < Mathf.Min(letter >> 20, TextLines - 1); line++) text.Append('\n');
-                text.Append((letter & 255) < ' ' ? ' ' : (char)(letter & 255));
-            }
-            for (; line < TextLines - 1 && widths[line + 1] >= 0; line++) text.Append('\n');
-            return text.ToString();
-        }
-
         // Arguments: the font texture, the remaining letter vectors, the vector of line widths, the font origin,
         // the live advance, then the Live Text toggle.
         private void TextInput(VisualElement parent, ShaderProperty property, DrawerAttribute attribute)
@@ -424,7 +303,6 @@ namespace Thry.ThryEditor
             Func<Material, Vector4> storedWidths = m => m.HasProperty(lines) ? m.GetVector(lines) : new Vector4(0, -1, -1, -1);
             Func<Material, int> storedLive = m => m.HasProperty(advance) ? Mathf.RoundToInt(m.GetFloat(advance)) : 0;
             Func<Material, bool> wantsLive = m => m.HasProperty(live) && m.GetFloat(live) >= .5f;
-            Func<Material, string> read = m => UnpackText(stored(m), storedWidths(m), storedLive(m));
             Func<Material, Texture> font = m =>
             {
                 var texture = m.HasProperty(fontName) ? m.GetTexture(fontName) : null;
@@ -432,22 +310,26 @@ namespace Thry.ThryEditor
                 var importer = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(SectionLock.GetSourceShader(m.shader))) as ShaderImporter;
                 return importer != null ? importer.GetDefaultTexture(fontName) : null;
             };
+            Func<Material, string> read = m => ThryTextFont.Get(font(m)).Unpack(stored(m), storedWidths(m), storedLive(m));
             Func<Material, string, (Vector4[] Packed, Vector4 Widths, float Origin, int Live)> layout = (m, text) =>
             {
                 var packed = new Vector4[vectors.Length];
                 Vector4 widths;
-                float origin;
-                var advances = GlyphAdvances(font(m), out origin);
-                int liveAdvance = wantsLive(m) ? LiveAdvance(advances) : 0;
-                PackText(text, advances, packed, out widths, liveAdvance);
-                return (packed, widths, origin, liveAdvance);
+                var glyphs = ThryTextFont.Get(font(m));
+                int liveAdvance = wantsLive(m) ? glyphs.LiveAdvance() : 0;
+                glyphs.Pack(text, packed, out widths, liveAdvance);
+                return (packed, widths, glyphs.Origin, liveAdvance);
             };
-            // A null text lays each material's own text out again.
+            // A null text lays each material's own text out again. Cells are numbered by the font, so after a font
+            // change the text is the one read with the font it was typed in.
+            var retyped = new System.Collections.Generic.Dictionary<Material, string>();
             Action<string> write = text => Model.Edit(property, p =>
             {
                 var owner = p.targets.OfType<Material>().FirstOrDefault();
                 if (owner == null) return;
-                var laid = layout(owner, text ?? read(owner));
+                string kept;
+                var laid = layout(owner, text ?? (retyped.TryGetValue(owner, out kept) ? kept : read(owner)));
+                retyped.Remove(owner);
                 p.vectorValue = laid.Packed[0];
                 for (int i = 1; i < vectors.Length; i++) if (owner.HasProperty(vectors[i])) owner.SetVector(vectors[i], laid.Packed[i]);
                 if (owner.HasProperty(lines)) owner.SetVector(lines, laid.Widths);
@@ -490,7 +372,9 @@ namespace Thry.ThryEditor
                     (Texture, bool, int) last;
                     if (seen.TryGetValue(owner, out last) && !last.Equals(current))
                     {
-                        var laid = layout(owner, read(owner));
+                        string typed = (last.Item1 != null ? ThryTextFont.Get(last.Item1) : ThryTextFont.Get(current.Item1)).Unpack(stored(owner), storedWidths(owner), storedLive(owner));
+                        retyped[owner] = typed;
+                        var laid = layout(owner, typed);
                         stale |= laid.Widths != storedWidths(owner) || !laid.Packed.SequenceEqual(stored(owner)) || laid.Live != storedLive(owner) || (owner.HasProperty(inset) && owner.GetFloat(inset) != laid.Origin);
                     }
                     seen[owner] = current;
