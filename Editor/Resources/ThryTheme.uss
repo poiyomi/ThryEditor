@@ -1745,7 +1745,8 @@
 
 /* Keep the object picker inside the field, beside its single text surface. */
 .thry-material-controls .unity-object-field__input,
-.thry-contacts-fields .unity-object-field__input {
+.thry-contacts-fields .unity-object-field__input,
+.thry-font-sources .unity-object-field__input {
     flex-direction: row;
     align-items: center;
     padding-left: 0;
@@ -1753,7 +1754,8 @@
 }
 
 .thry-material-controls .unity-object-field-display,
-.thry-contacts-fields .unity-object-field-display {
+.thry-contacts-fields .unity-object-field-display,
+.thry-font-sources .unity-object-field-display {
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
@@ -1766,7 +1768,8 @@
 }
 
 .thry-material-controls .unity-object-field-display__icon,
-.thry-contacts-fields .unity-object-field-display__icon {
+.thry-contacts-fields .unity-object-field-display__icon,
+.thry-font-sources .unity-object-field-display__icon {
     width: 20px;
     height: 20px;
     min-width: 20px;
@@ -1776,7 +1779,8 @@
 }
 
 .thry-material-controls .unity-object-field-display__label,
-.thry-contacts-fields .unity-object-field-display__label {
+.thry-contacts-fields .unity-object-field-display__label,
+.thry-font-sources .unity-object-field-display__label {
     flex-shrink: 1;
     min-width: 0;
     margin: 0 0 0 var(--thry-space-5);
@@ -1873,7 +1877,8 @@
 }
 
 .thry-material-controls .unity-object-field__selector,
-.thry-contacts-fields .unity-object-field__selector {
+.thry-contacts-fields .unity-object-field__selector,
+.thry-font-sources .unity-object-field__selector {
     position: relative;
     left: auto;
     right: auto;
@@ -1893,7 +1898,8 @@
 }
 
 .thry-texture-asset .unity-object-field__selector,
-.thry-contacts-fields .unity-object-field__selector {
+.thry-contacts-fields .unity-object-field__selector,
+.thry-font-sources .unity-object-field__selector {
     border-radius: 0;
     background-color: transparent;
     -unity-background-image-tint-color: var(--thry-value-color);
@@ -9879,4 +9885,239 @@
     padding: 0;
     font-size: var(--thry-font-size);
     color: var(--thry-value-color);
+}
+
+/* Text Font window: installed fonts on the left, the preview and its settings on the right. */
+.thry-window.thry-font-window {
+    flex-direction: row;
+    padding: var(--thry-space-8);
+}
+
+.thry-font-library {
+    width: 250px;
+    flex-shrink: 0;
+    margin-right: var(--thry-space-10);
+}
+
+.thry-window .thry-font-library > .thry-search {
+    width: auto;
+    flex-shrink: 0;
+    margin: 0 0 var(--thry-space-6) 0;
+}
+
+.thry-font-list {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--thry-panel-background);
+    border-width: var(--thry-border-width);
+    border-color: var(--thry-border-color);
+    border-radius: var(--thry-radius-panel);
+}
+
+.thry-font-list > ListView {
+    flex-grow: 1;
+}
+
+.thry-font-list .unity-collection-view__item {
+    padding: 0 var(--thry-space-8);
+}
+
+.thry-font-list .unity-collection-view__item:hover {
+    background-color: var(--thry-row-hover);
+}
+
+.thry-font-list .unity-collection-view__item--selected,
+.thry-font-list .unity-collection-view__item--selected:hover,
+.thry-font-list ListView:focus .unity-collection-view__item--selected {
+    background-color: var(--thry-selection-background);
+}
+
+.thry-font-row {
+    flex-direction: row;
+    align-items: center;
+    overflow: hidden;
+}
+
+.thry-font-row > Image {
+    flex-shrink: 0;
+    --unity-image-tint-color: var(--thry-value-color);
+}
+
+.thry-inspector .thry-font-row > Label {
+    padding: 0;
+    color: var(--thry-value-color);
+    font-size: 14px;
+}
+
+.thry-inspector .thry-font-list-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--thry-space-12);
+    padding: 0;
+    color: var(--thry-muted-color);
+    -unity-text-align: upper-center;
+}
+
+.thry-font-sources {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: var(--thry-space-6);
+}
+
+.thry-window .thry-font-sources > Button {
+    flex-shrink: 0;
+    margin: 0 var(--thry-space-6) 0 0;
+}
+
+.thry-window .thry-font-sources > .unity-object-field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.thry-window .thry-font-sources .unity-object-field__input {
+    padding-right: 0;
+}
+
+.thry-font-maker {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.thry-font-heading {
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--thry-window-control-height);
+    margin-bottom: var(--thry-space-6);
+}
+
+.thry-inspector .thry-font-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--thry-type-heading);
+    -unity-font-style: bold;
+    color: var(--thry-value-color);
+}
+
+.thry-window .thry-font-heading > .unity-base-popup-field {
+    width: 190px;
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.thry-font-preview {
+    flex-grow: 1;
+    min-height: 140px;
+    overflow: hidden;
+    background-color: #09090a;
+    border-width: var(--thry-border-width);
+    border-color: var(--thry-border-color);
+    border-radius: var(--thry-radius-panel);
+}
+
+.thry-font-preview.thry-font-preview-light {
+    background-color: #ebebeb;
+}
+
+.thry-font-preview > Image {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.thry-font-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    background-color: var(--thry-accent-color);
+}
+
+.thry-font-look {
+    flex-direction: row;
+    align-items: center;
+    margin: var(--thry-space-6) 0 var(--thry-space-2);
+}
+
+.thry-window .thry-font-look > .unity-slider {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.thry-window .thry-font-look > .unity-base-popup-field {
+    width: 86px;
+    flex-shrink: 0;
+    margin-left: var(--thry-space-8);
+}
+
+.thry-window .thry-font-sample {
+    height: 54px;
+}
+
+.thry-window .thry-font-sample > .unity-base-text-field__input {
+    align-self: stretch;
+}
+
+.thry-inspector .thry-font-issue {
+    margin: var(--thry-space-2) 0;
+    padding: var(--thry-space-2) var(--thry-space-4) var(--thry-space-2) var(--thry-space-8);
+    border-left-width: var(--thry-border-width-strong);
+    border-left-color: var(--thry-monokai-orange);
+    font-size: var(--thry-type-small);
+    color: var(--thry-caption-color);
+    white-space: normal;
+}
+
+.thry-font-footer {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: var(--thry-space-8);
+}
+
+.thry-font-dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    margin: 0 var(--thry-space-6) 0 var(--thry-space-2);
+    border-radius: 4px;
+    background-color: var(--thry-control-border-color);
+}
+
+.thry-font-dot.thry-font-dot-ok {
+    background-color: var(--thry-monokai-green);
+}
+
+.thry-font-dot.thry-font-dot-error {
+    background-color: var(--thry-monokai-pink);
+}
+
+.thry-inspector .thry-font-status {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    padding: 0;
+    font-size: var(--thry-type-small);
+    color: var(--thry-caption-color);
+    white-space: normal;
+}
+
+.thry-window .thry-font-footer > Button {
+    flex-shrink: 0;
+    min-width: 150px;
+    margin: 0 0 0 var(--thry-space-8);
 }
