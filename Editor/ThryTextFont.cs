@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Thry.ThryEditor.Helpers;
 using UnityEditor;
 using UnityEngine;
 
@@ -37,7 +38,7 @@ namespace Thry.ThryEditor
                 }
                 return none;
             }
-            int id = texture.GetInstanceID();
+            int id = texture.GetObjectId();
             if (Registered.TryGetValue(id, out var font)) return font;
             if (Cache.TryGetValue(id, out var cached) && cached.Hash == texture.imageContentsHash) return cached.Font;
             font = FromFile(texture) ?? Measure(texture);
@@ -46,9 +47,9 @@ namespace Thry.ThryEditor
         }
 
         // For a font texture that is not an asset, such as a preview.
-        public static void Register(Texture texture, ThryTextFont font) { if (texture != null && font != null) Registered[texture.GetInstanceID()] = font; }
+        public static void Register(Texture texture, ThryTextFont font) { if (texture != null && font != null) Registered[texture.GetObjectId()] = font; }
 
-        public static void Unregister(Texture texture) { if (texture != null) Registered.Remove(texture.GetInstanceID()); }
+        public static void Unregister(Texture texture) { if (texture != null) Registered.Remove(texture.GetObjectId()); }
 
         public static ThryTextFont Parse(string text)
         {
