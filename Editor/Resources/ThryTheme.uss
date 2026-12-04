@@ -2418,10 +2418,6 @@
     padding-right: 0;
 }
 
-.thry-positioning-panel {
-    margin: var(--thry-space-3) 0 var(--thry-space-7);
-}
-
 .thry-positioning-panel > .thry-section-content {
     padding: var(--thry-space-5) 0 var(--thry-space-5) var(--thry-space-5);
 }
@@ -4038,6 +4034,7 @@
 
 .thry-material-controls .thry-text-input .unity-base-text-field__input {
     height: auto;
+    max-height: none;
     min-height: 38px;
     padding: var(--thry-space-3) var(--thry-space-6);
     -unity-text-align: upper-left;
