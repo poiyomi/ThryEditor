@@ -43,6 +43,7 @@ namespace Thry.ThryEditor
         private bool _builtTools, _toolTheme;
         private readonly IVisualElementScheduledItem _searchRefresh;
         private readonly IVisualElementScheduledItem _rowBandRefresh;
+        private bool _rowsBanded;
         private bool _searchPending;
         private string _sectionScope;
         private int _localeIndex = -1;
@@ -342,6 +343,8 @@ namespace Thry.ThryEditor
         private void UpdateRowBands()
         {
             bool banded = Config.Instance.staggeringRowColors;
+            if (!banded && !_rowsBanded) return;
+            _rowsBanded = banded;
             var indices = new Dictionary<VisualElement, int>();
             foreach (var row in this.Query<VisualElement>(className: "thry-property-row").ToList())
             {
