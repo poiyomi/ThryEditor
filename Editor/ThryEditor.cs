@@ -495,7 +495,7 @@ namespace Thry
                 // pop if needed
                 if(type == ThryPropertyType.header || type == ThryPropertyType.header_end || type == ThryPropertyType.group_end || type == ThryPropertyType.section_end || type == ThryPropertyType.subsection_end)
                 {
-                    groupStack.Pop();
+                    if (groupStack.Count > 1) groupStack.Pop();
                 }
                 // push if needed
                 if(newPart != null)
