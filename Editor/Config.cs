@@ -103,7 +103,7 @@ namespace Thry.ThryEditor
                 Instance.Save();
             }else if (Instance.lastVersion > INSTALLED_VERSION)
             {
-                ThryLogger.LogWarn("ThryEditor", "Downgraded to version " + Instance.lastVersion);
+                ThryLogger.LogWarn("ThryEditor", "Downgraded to version " + INSTALLED_VERSION);
                 Settings.OpenDowngradePopup();
                 Instance.lastVersion = INSTALLED_VERSION;
                 Instance.Save();
