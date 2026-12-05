@@ -6,13 +6,6 @@ using UnityEngine;
 
 namespace Thry.ThryEditor
 {
-    public abstract class ModuleSettings
-    {
-        public const string MODULES_CONFIG = "Thry/modules_config";
-
-        public abstract void Draw();
-    }
-
     public partial class Settings : EditorWindow
     {
         public static void OpenDowngradePopup()
