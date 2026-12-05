@@ -596,10 +596,10 @@ namespace Thry.ThryEditor
             _contextMenu.AddSeparator("");
             if (MaterialProperty != null)
             {
-                _contextMenu.AddItem(new GUIContent("Copy as/Property Name"), false, () => EditorGUIUtility.systemCopyBuffer = MaterialProperty.name);
-                _contextMenu.AddItem(new GUIContent("Copy as/Animated Property Name"), false, () => EditorGUIUtility.systemCopyBuffer = GetAnimatedPropertyName());
-                _contextMenu.AddItem(new GUIContent("Copy as/Animated Property Path"), false, CopyPropertyPath);
-                _contextMenu.AddItem(new GUIContent("Copy as/Keyframe"), false, CopyPropertyAsKeyframe);
+                _contextMenu.AddItem(new GUIContent("Copy Property Name"), false, () => EditorGUIUtility.systemCopyBuffer = MaterialProperty.name);
+                _contextMenu.AddItem(new GUIContent("Copy Animated Property Name"), false, () => EditorGUIUtility.systemCopyBuffer = GetAnimatedPropertyName());
+                _contextMenu.AddItem(new GUIContent("Copy Animated Property Path"), false, CopyPropertyPath);
+                _contextMenu.AddItem(new GUIContent("Copy as Keyframe"), false, CopyPropertyAsKeyframe);
                 if (IsAnimationWindowRecording()) _contextMenu.AddItem(new GUIContent("Add Keyframe to Animation"), false, AddKeyToAnimationClip);
             }
             AddPresetMenu(_contextMenu);
