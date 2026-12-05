@@ -16,11 +16,13 @@ namespace Thry.ThryEditor
     public sealed class ThryTextFont
     {
         public const int Lines = 4;
-        public const string Keyword = "PoiyomiFont";
+        public const string Keyword = "PoiyomiFont", FieldKeyword = "PoiyomiFontField";
 
         public readonly float[] Advances = new float[256];
         public int[] Characters;
         public float Origin, Range;
+        // Set when the font's alpha holds a distance field for wide shadows: the margin around each letter there, in 64ths of a cell.
+        public float Field;
         Dictionary<int, int> cells;
 
         static readonly Dictionary<int, (Hash128 Hash, ThryTextFont Font)> Cache = new Dictionary<int, (Hash128, ThryTextFont)>();
@@ -41,9 +43,17 @@ namespace Thry.ThryEditor
             int id = texture.GetObjectId();
             if (Registered.TryGetValue(id, out var font)) return font;
             if (Cache.TryGetValue(id, out var cached) && cached.Hash == texture.imageContentsHash) return cached.Font;
-            font = FromFile(texture) ?? Measure(texture);
+            font = FromFile(texture, out float field) ?? Measure(texture);
+            font.Field = field;
             Cache[id] = (texture.imageContentsHash, font);
             return font;
+        }
+
+        public static float FieldOf(Texture texture)
+        {
+            if (texture != null && Registered.TryGetValue(texture.GetObjectId(), out var font)) return font.Field;
+            FromFile(texture, out float field);
+            return field;
         }
 
         // For a font texture that is not an asset, such as a preview.
@@ -71,10 +81,12 @@ namespace Thry.ThryEditor
             return font;
         }
 
-        static ThryTextFont FromFile(Texture texture)
+        static ThryTextFont FromFile(Texture texture, out float field)
         {
+            field = 0;
             string path = AssetDatabase.GetAssetPath(texture);
             if (string.IsNullOrEmpty(path) || !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return null;
+            string described = null;
             try
             {
                 using (var stream = File.OpenRead(path))
@@ -85,19 +97,20 @@ namespace Thry.ThryEditor
                     {
                         int length = head[0] << 24 | head[1] << 16 | head[2] << 8 | head[3];
                         string type = Encoding.ASCII.GetString(head, 4, 4);
-                        if (type == "IDAT" || type == "IEND" || length < 0) return null;
+                        if (type == "IDAT" || type == "IEND" || length < 0) break;
                         if (type != "tEXt" || length > 1 << 20) { stream.Seek(length + 4L, SeekOrigin.Current); continue; }
                         var body = new byte[length];
-                        if (stream.Read(body, 0, length) < length) return null;
+                        if (stream.Read(body, 0, length) < length) break;
                         stream.Seek(4, SeekOrigin.Current);
                         string text = Encoding.ASCII.GetString(body);
-                        if (text.StartsWith(Keyword + "\0", StringComparison.Ordinal)) return Parse(text.Substring(Keyword.Length + 1));
+                        if (text.StartsWith(Keyword + "\0", StringComparison.Ordinal)) described = text.Substring(Keyword.Length + 1);
+                        else if (text.StartsWith(FieldKeyword + "\0", StringComparison.Ordinal)) float.TryParse(text.Substring(FieldKeyword.Length + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out field);
                     }
                 }
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
-            return null;
+            return described != null ? Parse(described) : null;
         }
 
         // A font draws its letters after the same empty margin, so a line is set from the origin, just inside that
