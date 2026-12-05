@@ -2178,60 +2178,27 @@ namespace Thry.ThryEditor
             return index;
         }
 
-        public static void ApplyMaterialPropertyDrawersPatch(Material material) {}
-        public static void ApplyMaterialPropertyDrawersFromNativePatch(Material material) {}
-        static MethodInfo ApplyMaterialPropertyDrawersOriginalMethodInfo = typeof(MaterialEditor).GetMethod("ApplyMaterialPropertyDrawers", new Type[] {typeof(Material)});
-        static MethodInfo ApplyMaterialPropertyDrawersFromNativeOriginalMethodInfo = typeof(MaterialEditor).GetMethod("ApplyMaterialPropertyDrawersFromNative", BindingFlags.NonPublic | BindingFlags.Static);
-        static MethodInfo ApplyMaterialPropertyDrawersPatchMethodInfo = typeof(ShaderOptimizer).GetMethod(nameof(ApplyMaterialPropertyDrawersPatch), BindingFlags.Public | BindingFlags.Static);
-        static MethodInfo ApplyMaterialPropertyDrawersFromNativePatchMethodInfo = typeof(ShaderOptimizer).GetMethod(nameof(ApplyMaterialPropertyDrawersFromNativePatch), BindingFlags.Public | BindingFlags.Static);
-
-
-        // Unity's own switch for skipping property drawers when a material's shader changes. The detour only exists on
-        // Windows, and without either, every swap to a new shader runs all of Poiyomi's drawers (about 0.4 s a material).
+        // Unity's own switch for skipping property drawers when a material's shader changes. Without it, every swap to
+        // a new shader runs all of Poiyomi's drawers.
         static readonly PropertyInfo s_disableApplyMaterialPropertyDrawers = typeof(MaterialEditor).Assembly.GetType("UnityEditor.EditorMaterialUtility")
             ?.GetProperty("disableApplyMaterialPropertyDrawers", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
         static int s_drawersDisabledDepth;
         static bool s_drawersDisabledBefore;
 
-        public static void DetourApplyMaterialPropertyDrawers()
+        public static void DisableApplyMaterialPropertyDrawers()
         {
-            if (s_drawersDisabledDepth++ == 0 && s_disableApplyMaterialPropertyDrawers != null)
+            if (s_drawersDisabledDepth == 0 && s_disableApplyMaterialPropertyDrawers != null)
             {
                 s_drawersDisabledBefore = (bool)s_disableApplyMaterialPropertyDrawers.GetValue(null);
                 s_disableApplyMaterialPropertyDrawers.SetValue(null, true);
             }
-        // Unity 2022 Crashes on apple silicon when detouring ApplyMaterialPropertyDrawers
-            try
-            {
-                // Either method can be missing on some Unity versions
-                if (ApplyMaterialPropertyDrawersOriginalMethodInfo != null)
-                    Helper.TryDetourFromTo(ApplyMaterialPropertyDrawersOriginalMethodInfo, ApplyMaterialPropertyDrawersPatchMethodInfo);
-                if (ApplyMaterialPropertyDrawersFromNativeOriginalMethodInfo != null)
-                    Helper.TryDetourFromTo(ApplyMaterialPropertyDrawersFromNativeOriginalMethodInfo, ApplyMaterialPropertyDrawersFromNativePatchMethodInfo);
-            }
-            catch
-            {
-                // Callers only restore on success; rethrow the detour's error
-                try { RestoreApplyMaterialPropertyDrawers(); }
-                catch { }
-                throw;
-            }
+            s_drawersDisabledDepth++;
         }
 
         public static void RestoreApplyMaterialPropertyDrawers()
         {
-            try
-            {
-                if (ApplyMaterialPropertyDrawersOriginalMethodInfo != null)
-                    Helper.RestoreDetour(ApplyMaterialPropertyDrawersOriginalMethodInfo);
-                if (ApplyMaterialPropertyDrawersFromNativeOriginalMethodInfo != null)
-                    Helper.RestoreDetour(ApplyMaterialPropertyDrawersFromNativeOriginalMethodInfo);
-            }
-            finally
-            {
-                if (s_drawersDisabledDepth > 0 && --s_drawersDisabledDepth == 0)
-                    s_disableApplyMaterialPropertyDrawers?.SetValue(null, s_drawersDisabledBefore);
-            }
+            if (s_drawersDisabledDepth > 0 && --s_drawersDisabledDepth == 0)
+                s_disableApplyMaterialPropertyDrawers?.SetValue(null, s_drawersDisabledBefore);
         }
 
         /// <summary>Moves a locked material onto another copy of its locked shader.</summary>
@@ -2240,7 +2207,7 @@ namespace Thry.ThryEditor
             string renderType = material.GetTag("RenderType", false, "");
             int renderQueue = material.renderQueue;
             Dictionary<string, string> preservedTags = MaterialHelper.GetOwnOverrideTags(material, MaterialHelper.TagsPreservedAcrossShaderSwap);
-            DetourApplyMaterialPropertyDrawers();
+            DisableApplyMaterialPropertyDrawers();
             try
             {
                 material.shader = lockedShader;
@@ -2327,8 +2294,8 @@ namespace Thry.ThryEditor
             // The locked shader's properties are the original's, so it can reuse their drawer handlers instead of
             // Unity parsing them again on first use.
             SectionLock.ShareDrawerHandlersByName(shader, newShader);
-            // Detour ApplyMaterialPropertyDrawers to prevent it from running, for performance reasons
-            DetourApplyMaterialPropertyDrawers();
+            // Property drawers are skipped during the swap, for performance
+            DisableApplyMaterialPropertyDrawers();
             try
             {
                 material.shader = newShader;
@@ -3246,7 +3213,7 @@ namespace Thry.ThryEditor
             int renderQueue = material.renderQueue;
             Dictionary<string, string> preservedTags = MaterialHelper.GetOwnOverrideTags(material, MaterialHelper.TagsPreservedAcrossShaderSwap);
             string unlockedMaterialGUID = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(material));
-            DetourApplyMaterialPropertyDrawers();
+            DisableApplyMaterialPropertyDrawers();
             try
             {
                 if (ShaderEditor.Active != null)

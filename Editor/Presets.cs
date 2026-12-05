@@ -887,7 +887,7 @@ namespace Thry.ThryEditor
         // Drawers are slow on Poiyomi and clones are only read from
         static void SwapCloneShader(Material clone, Shader shader)
         {
-            ShaderOptimizer.DetourApplyMaterialPropertyDrawers();
+            ShaderOptimizer.DisableApplyMaterialPropertyDrawers();
             try { MaterialHelper.SwapShaderPreservingSettings(clone, shader); }
             finally { ShaderOptimizer.RestoreApplyMaterialPropertyDrawers(); }
         }

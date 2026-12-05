@@ -1764,7 +1764,7 @@ namespace Thry.ThryEditor
             int rawQueue = s_rawRenderQueue != null ? (int)s_rawRenderQueue.GetValue(material) : material.renderQueue;
             Dictionary<string, string> ownTags = MaterialHelper.GetOwnOverrideTags(material, s_tagsKeptAcrossSwap);
 
-            ShaderOptimizer.DetourApplyMaterialPropertyDrawers();
+            ShaderOptimizer.DisableApplyMaterialPropertyDrawers();
             try
             {
                 material.shader = shader;
