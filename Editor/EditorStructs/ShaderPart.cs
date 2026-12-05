@@ -127,25 +127,6 @@ namespace Thry.ThryEditor
             return MaterialHelper.GetValue(MaterialProperty);
         }
 
-        // private static Vector4 GetPropertyDefaultValue([NotNull("ArgumentNullException")] Shader shader, int propertyIndex)
-        static MethodInfo s_fastGetPropertyDefaultValueMethod = 
-            typeof(Shader).GetMethod("GetPropertyDefaultValue", BindingFlags.NonPublic | BindingFlags.Static, null, new Type[] { typeof(Shader), typeof(int) }, null);
-
-        static Func<Shader, int , Vector4> FastGetPropertyDefaultValue =
-            (Func<Shader, int, Vector4>)Delegate.CreateDelegate(typeof(Func<Shader, int, Vector4>), s_fastGetPropertyDefaultValueMethod);
-
-        // private static extern int GetPropertyDefaultIntValue([NotNull("ArgumentNullException")] Shader shader, int propertyIndex);
-        static MethodInfo s_fastGetPropertyDefaultIntValueMethod =
-            typeof(Shader).GetMethod("GetPropertyDefaultIntValue", BindingFlags.NonPublic | BindingFlags.Static, null, new Type[] { typeof(Shader), typeof(int) }, null);
-        static Func<Shader, int, int> FastGetPropertyDefaultIntValue = 
-            (Func<Shader, int, int>)Delegate.CreateDelegate(typeof(Func<Shader, int, int>), s_fastGetPropertyDefaultIntValueMethod);
-
-        // private static extern string GetPropertyTextureDefaultName([NotNull("ArgumentNullException")] Shader shader, int propertyIndex);
-        static MethodInfo s_fastGetPropertyTextureDefaultNameMethod =
-            typeof(Shader).GetMethod("GetPropertyTextureDefaultName", BindingFlags.NonPublic | BindingFlags.Static, null, new Type[] { typeof(Shader), typeof(int) }, null);
-        static Func<Shader, int, string> FastGetPropertyTextureDefaultName =
-            (Func<Shader, int, string>)Delegate.CreateDelegate(typeof(Func<Shader, int, string>), s_fastGetPropertyTextureDefaultNameMethod);
-
         private object _propertyDefaultValue;
         public virtual object PropertyDefaultValue { 
             get
@@ -160,21 +141,21 @@ namespace Thry.ThryEditor
                         {
                             case ShaderPropertyType.Float:
                             case ShaderPropertyType.Range:
-                                _propertyDefaultValue = FastGetPropertyDefaultValue(MyShader, ShaderPropertyIndex).x;
+                                _propertyDefaultValue = MyShader.GetPropertyDefaultFloatValue(ShaderPropertyIndex);
                                 break;
                             case ShaderPropertyType.Color:
                             case ShaderPropertyType.Vector:
-                                _propertyDefaultValue = FastGetPropertyDefaultValue(MyShader, ShaderPropertyIndex);
+                                _propertyDefaultValue = MyShader.GetPropertyDefaultVectorValue(ShaderPropertyIndex);
                                 break;
                             case ShaderPropertyType.Texture:
                                 // In-memory shaders have shader defaults but no asset importer.
                                 var importer = ShaderEditor.Active.GetShaderImporter(MyShader);
                                 Texture tex = importer == null ? null : importer.GetDefaultTexture(MaterialProperty.name);
                                 if (tex != null) _propertyDefaultValue = tex.name;
-                                else _propertyDefaultValue = FastGetPropertyTextureDefaultName(MyShader, ShaderPropertyIndex);
+                                else _propertyDefaultValue = MyShader.GetPropertyTextureDefaultName(ShaderPropertyIndex);
                                 break;
                             case ShaderPropertyType.Int:
-                                _propertyDefaultValue = FastGetPropertyDefaultIntValue(MyShader, ShaderPropertyIndex);
+                                _propertyDefaultValue = MyShader.GetPropertyDefaultIntValue(ShaderPropertyIndex);
                                 break;
                             default:
                                 _propertyDefaultValue = -1;
