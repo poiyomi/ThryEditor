@@ -3263,7 +3263,7 @@ namespace Thry.ThryEditor
             material.SetOverrideTag("RenderType", renderType);
             material.renderQueue = renderQueue;
             MaterialHelper.ApplyOverrideTags(material, preservedTags);
-            material.shaderKeywords = material.GetTag("OriginalKeywords", false, string.Join(" ", material.shaderKeywords)).Split(' ');
+            material.shaderKeywords = material.GetTag("OriginalKeywords", false, string.Join(" ", material.shaderKeywords)).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             material.SetOverrideTag(TAG_LOCKED_RENAME_SUFFIX, "");
 
             // Restore stripped textures
