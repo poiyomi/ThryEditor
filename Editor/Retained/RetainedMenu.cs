@@ -293,7 +293,15 @@ namespace Thry.ThryEditor
             foreach (var caption in _captions)
             {
                 // Everything in this row besides its text: check, icon, submenu arrow, paddings and margins.
-                float chrome = caption.parent.layout.width - caption.contentRect.width;
+                // It is added up piece by piece, not taken as the row's width less the caption's: a caption
+                // longer than its row keeps its full width and overflows, which made that difference come out
+                // short by the overflow. The card then grew only 4px per layout pass, and a long label took
+                // more passes than Unity allows ("Layout update is struggling to process current layout").
+                var parent = caption.parent;
+                float trailing = parent.resolvedStyle.paddingRight + parent.resolvedStyle.borderRightWidth + caption.resolvedStyle.marginRight;
+                for (int i = parent.IndexOf(caption) + 1; i < parent.childCount; i++)
+                    trailing += parent[i].layout.width + parent[i].resolvedStyle.marginLeft + parent[i].resolvedStyle.marginRight;
+                float chrome = caption.layout.x + (caption.layout.width - caption.contentRect.width) + trailing;
                 float text = caption.MeasureTextSize(caption.text, 0, MeasureMode.Undefined, 0, MeasureMode.Undefined).x;
                 if (float.IsNaN(chrome) || float.IsNaN(text)) return;
                 row = Mathf.Max(row, text + chrome);
