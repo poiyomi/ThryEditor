@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using UnityEditor;
 using UnityEngine.UIElements;
 
@@ -23,14 +25,14 @@ namespace Thry.ThryEditor
                         tooltip = "Is part of preset"
                     };
                     indicator.AddToClassList("thry-preset-indicator");
-                    // In headers the marker follows the title, so it never opens a gap after the checkbox.
+                    // Section headers have their own marker (DecorateSectionPreset).
                     indicator.EnableInClassList("thry-preset-indicator-header", header);
-                    row.Insert(header ? row.IndexOf(row.Q(className: "thry-section-title")) + 1 : 0, indicator);
+                    row.Insert(0, indicator);
                 }
                 // Read the persisted flag so reloads and external tag edits agree
                 // with the preset contents, without relying on cached IsPreset.
                 // Property rows keep the marker gutter when unmarked, so toggling inclusion
-                // does not move labels or controls; header markers trail the title and collapse.
+                // does not move labels or controls; header-style markers collapse instead.
                 var mode = Presets.GetPropertyMode(Model.Shader.Materials[0], part);
                 bool animationOnly = mode == Presets.PropertyMode.AnimationOnly;
                 indicator.text = animationOnly ? "PA" : "P";
@@ -40,6 +42,50 @@ namespace Thry.ThryEditor
                 bool included = mode != Presets.PropertyMode.Excluded;
                 if (header) indicator.style.display = included ? DisplayStyle.Flex : DisplayStyle.None;
                 else indicator.style.visibility = included ? Visibility.Visible : Visibility.Hidden;
+            });
+        }
+
+        // Section headers have no marker gutter, so one marker after the title stands for the section and its header toggles. A toggle in the preset outlines its checkbox in the marker color, which says which of a header's toggles the marker means and tells a toggle alone from the whole section.
+        internal void DecorateSectionPreset(VisualElement titleArea, ShaderGroup group, IList<KeyValuePair<VisualElement, ShaderProperty>> toggles)
+        {
+            if (!Model.Shader.IsPresetEditor || group == null) return;
+            var indicator = new Label("P")
+            {
+                name = "preset-indicator-" + (group.MaterialProperty?.name ?? group.CustomStringTagID ?? group.PropertyIdentifier)
+            };
+            indicator.AddToClassList("thry-preset-indicator");
+            indicator.AddToClassList("thry-preset-indicator-header");
+            titleArea.Insert(titleArea.IndexOf(titleArea.Q(className: "thry-section-title")) + 1, indicator);
+            var tooltip = new StringBuilder();
+            Track(titleArea, () =>
+            {
+                // Read the persisted flags, as DecoratePreset does, so external tag edits show too.
+                var preset = Model.Shader.Materials[0];
+                bool values = Presets.IsPreset(preset, group);
+                tooltip.Length = 0;
+                if (values) tooltip.Append("Section is part of preset");
+                for (int i = 0; i < toggles.Count; i++)
+                {
+                    var holder = toggles[i].Key;
+                    var mode = Presets.GetPropertyMode(preset, toggles[i].Value);
+                    bool included = mode != Presets.PropertyMode.Excluded;
+                    bool animationOnly = mode == Presets.PropertyMode.AnimationOnly;
+                    holder.EnableInClassList("thry-preset-included", included && !animationOnly);
+                    holder.EnableInClassList("thry-preset-included-animation-only", animationOnly);
+                    holder.tooltip = !included ? null : animationOnly ? "Preset: Animation only. Keeps each material's value." : "Is part of preset";
+                    if (!included) continue;
+                    values |= !animationOnly;
+                    if (tooltip.Length > 0) tooltip.Append('\n');
+                    // Header toggles are usually captioned just "Enable"; name them by position instead.
+                    tooltip.Append(toggles.Count == 1 ? "Toggle" : "Toggle " + (i + 1));
+                    tooltip.Append(animationOnly ? ": Animation only. Keeps each material's value." : " is part of preset");
+                }
+                bool shown = tooltip.Length > 0;
+                indicator.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!shown) return;
+                indicator.text = values ? "P" : "PA";
+                indicator.EnableInClassList("thry-preset-animation-only", !values);
+                indicator.tooltip = tooltip.ToString();
             });
         }
     }

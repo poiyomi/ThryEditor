@@ -287,7 +287,7 @@ namespace Thry.ThryEditor
             foreach (var entry in headerReferences)
                 _fields.DecorateHeaderAnimation(headerReferences.Count == 1 ? titleArea : entry.Key, entry.Value,
                     headerReferences.Count == 1 ? title : null);
-            _fields.DecoratePreset(titleArea, group, true);
+            _fields.DecorateSectionPreset(titleArea, group, headerReferences);
             var changedDot = new VisualElement { name = "changed-section-indicator" };
             changedDot.AddToClassList("thry-section-changed-dot"); titleArea.Add(changedDot);
             changedDot.RegisterCallback<TooltipEvent>(e =>

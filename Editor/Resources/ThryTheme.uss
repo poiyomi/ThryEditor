@@ -2220,6 +2220,18 @@
     color: var(--thry-preset-animation-color);
 }
 
+/* A header toggle in the preset outlines its checkbox in the marker color. The P after the
+   title covers the whole header, so the outline says which toggle is in. */
+.thry-material-controls .thry-header-reference.thry-preset-included > .unity-toggle > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-material-controls .thry-header-reference.thry-preset-included > .unity-toggle:checked > .unity-toggle__input > .unity-toggle__checkmark {
+    border-color: var(--thry-preset-color);
+}
+
+.thry-material-controls .thry-header-reference.thry-preset-included-animation-only > .unity-toggle > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-material-controls .thry-header-reference.thry-preset-included-animation-only > .unity-toggle:checked > .unity-toggle__input > .unity-toggle__checkmark {
+    border-color: var(--thry-preset-animation-color);
+}
+
 /* Native popup/object captions have their own foreground styles; background-only
    light overrides cannot rely on inherited text color from the field container. */
 .thry-light .unity-base-popup-field__text,
