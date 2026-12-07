@@ -204,7 +204,7 @@ namespace Thry.ThryEditor
         // the column-0 name means the siblings themselves never re-enter this and recurse.
         void CopyUdimSiblingsFrom(Material src, HashSet<ShaderPropertyType> skipPropertyTypes, HashSet<string> skipPropertyNames)
         {
-            var siblings = TileLabelUtility.GetHiddenSiblingPropertyNames(MaterialProperty.name);
+            var siblings = ShaderEditor.GetHiddenSiblingProperties((MaterialProperty.targets[0] as Material)?.shader, MaterialProperty.name);
             if (siblings == null || MyShaderUI?.PropertyDictionary == null) return;
             foreach (var name in siblings)
             {
@@ -216,7 +216,7 @@ namespace Thry.ThryEditor
         }
         void CopyUdimSiblingsFrom(ShaderProperty src, HashSet<ShaderPropertyType> skipPropertyTypes, HashSet<string> skipPropertyNames)
         {
-            var siblings = TileLabelUtility.GetHiddenSiblingPropertyNames(MaterialProperty.name);
+            var siblings = ShaderEditor.GetHiddenSiblingProperties((MaterialProperty.targets[0] as Material)?.shader, MaterialProperty.name);
             if (siblings == null || MyShaderUI?.PropertyDictionary == null || src.MyShaderUI?.PropertyDictionary == null) return;
             foreach (var name in siblings)
             {
@@ -228,7 +228,7 @@ namespace Thry.ThryEditor
         }
         void CopyUdimSiblingsTo(Material[] targets, HashSet<ShaderPropertyType> skipPropertyTypes, HashSet<string> skipPropertyNames)
         {
-            var siblings = TileLabelUtility.GetHiddenSiblingPropertyNames(MaterialProperty.name);
+            var siblings = ShaderEditor.GetHiddenSiblingProperties((MaterialProperty.targets[0] as Material)?.shader, MaterialProperty.name);
             if (siblings == null || MyShaderUI?.PropertyDictionary == null) return;
             foreach (var name in siblings)
             {
@@ -240,7 +240,7 @@ namespace Thry.ThryEditor
         }
         void CopyUdimSiblingsTo(ShaderProperty target, HashSet<ShaderPropertyType> skipPropertyTypes, HashSet<string> skipPropertyNames)
         {
-            var siblings = TileLabelUtility.GetHiddenSiblingPropertyNames(MaterialProperty.name);
+            var siblings = ShaderEditor.GetHiddenSiblingProperties((MaterialProperty.targets[0] as Material)?.shader, MaterialProperty.name);
             if (siblings == null || MyShaderUI?.PropertyDictionary == null || target.MyShaderUI?.PropertyDictionary == null) return;
             foreach (var name in siblings)
             {

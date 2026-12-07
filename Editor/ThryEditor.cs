@@ -282,9 +282,41 @@ namespace Thry
         // held alive by this cache, and cleared on reimport since a shader's attributes can change there.
         private static readonly Dictionary<int, HashSet<string>> _thryHiddenPropertiesByShader = new Dictionary<int, HashSet<string>>();
 
+        // The hidden properties each [ThryTextInput] row keeps its text in, per shader.
+        private static readonly Dictionary<int, Dictionary<string, string[]>> _textStorageByShader = new Dictionary<int, Dictionary<string, string[]>>();
+
         internal static void ClearThryHiddenPropertyCache()
         {
             _thryHiddenPropertiesByShader.Clear();
+            _textStorageByShader.Clear();
+        }
+
+        // Hidden properties that hold part of a visible row's value and have to travel with it when it is copied.
+        internal static string[] GetHiddenSiblingProperties(Shader shader, string propertyName)
+        {
+            string[] siblings = TileLabelUtility.GetHiddenSiblingPropertyNames(propertyName);
+            if (siblings != null || shader == null || string.IsNullOrEmpty(propertyName)) return siblings;
+
+            int key = shader.GetObjectId();
+            Dictionary<string, string[]> storage;
+            if (!_textStorageByShader.TryGetValue(key, out storage))
+            {
+                storage = new Dictionary<string, string[]>();
+                int count = shader.GetPropertyCount();
+                for (int i = 0; i < count; i++)
+                {
+                    foreach (string attribute in shader.GetPropertyAttributes(i))
+                    {
+                        if (!attribute.StartsWith("ThryTextInput(", StringComparison.Ordinal)) continue;
+                        // Font, the other letter vectors, line widths, inset, advance, live toggle
+                        string[] args = new DrawerAttribute(attribute).Args;
+                        if (args.Length > 2) storage[shader.GetPropertyName(i)] = args.Skip(1).Take(args.Length - 2).ToArray();
+                        break;
+                    }
+                }
+                _textStorageByShader[key] = storage;
+            }
+            return storage.TryGetValue(propertyName, out siblings) ? siblings : null;
         }
 
         private static HashSet<string> GetThryHiddenProperties(Shader shader)

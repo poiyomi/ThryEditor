@@ -93,13 +93,14 @@ namespace Thry.ThryEditor
             var additions = new List<SerializedProp>();
             foreach (var p in list)
             {
-                var siblings = TileLabelUtility.GetHiddenSiblingPropertyNames(p.n);
+                var siblings = ShaderEditor.GetHiddenSiblingProperties(material.shader, p.n);
                 if (siblings == null) continue;
                 foreach (var sib in siblings)
                 {
                     if (!existing.Add(sib)) continue;
-                    if (!material.HasProperty(sib)) continue;
-                    additions.Add(new SerializedProp { n = sib, t = "Float", v = new[] { material.GetFloat(sib) } });
+                    int index = material.shader.FindPropertyIndex(sib);
+                    var entry = index < 0 ? null : TryReadProp(material, sib, material.shader.GetPropertyType(index));
+                    if (entry != null) additions.Add(entry);
                 }
             }
             list.AddRange(additions);
