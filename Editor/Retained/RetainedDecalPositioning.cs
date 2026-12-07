@@ -151,7 +151,7 @@ namespace Thry.ThryEditor
 
         internal void AddDecalBake(VisualElement root, ShaderGroup group)
         {
-            if (!(group is ShaderHeader) || !DecalBakeBridge.Available) return;
+            if (!(group is ShaderHeader) || !(DecalBakeBridge.Available || DecalBakeBridge.TextAvailable)) return;
             var property = group.Children.OfType<ShaderGroup>()
                 .SelectMany(section => section.Children.OfType<ShaderProperty>()).FirstOrDefault(HasDecalPositioning);
             if (property == null) return;
@@ -172,6 +172,21 @@ namespace Thry.ThryEditor
                 Track(bake, () => bake.SetEnabled(RetainedMaterialModel.HasValidTargets(Model.Editor)
                     && Model.Shader.Materials.Length == 1 && Model.CanEdit(property)));
             }
+            else if (DecalBakeBridge.TextAvailable && args.Length == 6 && args[0] == "_TextCustomChars0")
+            {
+                var bake = new Button(() =>
+                {
+                    if (!RetainedMaterialModel.HasValidTargets(Model.Editor) || Model.Shader.Materials.Length != 1 || !Model.CanEdit(property)) return;
+                    var tool = root.Q<VisualElement>("decal-positioning-" + property.MaterialProperty.name)?.userData as DecalSceneTool;
+                    if (tool != null) tool.Deactivate(tool.GetMode() == DecalSceneTool.Mode.Raycast);
+                    var material = Model.Shader.Materials[0];
+                    EditorApplication.delayCall += () => { if (material != null) { DecalBakeBridge.BakeText(material); Model.Notify(); } };
+                }) { text = "Bake to Main Texture", name = "text-bake",
+                    tooltip = "Bake this text into a copy of the main texture, saved beside it, and turn Custom Text off. Uses the main image’s source resolution, so small text can come out softer. Animation, panning and emission are not baked. Use Undo to restore it." };
+                bake.AddToClassList("thry-action-button"); root.Add(bake);
+                Track(bake, () => bake.SetEnabled(RetainedMaterialModel.HasValidTargets(Model.Editor)
+                    && Model.Shader.Materials.Length == 1 && Model.CanEdit(property) && DecalBakeBridge.CanBakeText(Model.Shader.Materials[0])));
+            }
         }
 
         private void AddDecalBakeAll(VisualElement root, ShaderProperty property)
@@ -183,7 +198,7 @@ namespace Thry.ThryEditor
                 var material = Model.Shader.Materials[0];
                 EditorApplication.delayCall += () => { if (material != null) { DecalBakeBridge.BakeAll(material); Model.Notify(); } };
             }) { text = "Bake Active Decals", name = "decal-bake-all",
-                tooltip = "Bake the active decals into one new main texture and disable them. Use Undo to restore them." };
+                tooltip = "Bake the active decals into one new main texture and disable them. Decals with settings a bake can’t keep, such as emission or animation, stay active. Use Undo to restore them." };
             bake.AddToClassList("thry-action-button"); root.Add(bake);
             Track(bake, () => bake.SetEnabled(RetainedMaterialModel.HasValidTargets(Model.Editor) && Model.Shader.Materials.Length == 1
                 && Model.CanEdit(property) && DecalBakeBridge.HasEnabledDecals(Model.Shader.Materials[0])));
