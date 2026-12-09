@@ -23,7 +23,7 @@ namespace Thry.ThryEditor
 
         internal static void Open(Rect anchor, VisualElement target, RetainedMaterialModel model, Func<int, string> describe)
         {
-            if (target.panel == null) return;
+            if (target.panel == null || model.Shader.IsLockedMaterial) return;
             var panelRoot = RetainedMenu.PanelRootOf(target);
             var open = panelRoot.Q<RetainedQueueStepper>();
             // Enter can arrive as a key press and again as a submit; the second leaves the open card alone.
@@ -132,7 +132,11 @@ namespace Thry.ThryEditor
 
         void Refresh()
         {
-            if (_closed) return;
+            if (_model.Shader.IsLockedMaterial)
+            {
+                Close(false, false);
+                return;
+            }
             var materials = _model.Shader.Materials;
             int value = materials[0].renderQueue;
             bool mixed = materials.Skip(1).Any(m => m.renderQueue != value);
@@ -144,6 +148,7 @@ namespace Thry.ThryEditor
         // Each material steps from its own queue, so different queues keep their spacing.
         void Step(int delta)
         {
+            if (_model.Shader.IsLockedMaterial) return;
             var queues = _model.Shader.Materials.Distinct().ToDictionary(m => m, m => Mathf.Clamp(m.renderQueue + delta, 0, MaxQueue));
             if (queues.All(pair => pair.Key.renderQueue == pair.Value)) return;
             _model.Mutate(UndoName, m => m.renderQueue = queues[m]);
@@ -151,6 +156,7 @@ namespace Thry.ThryEditor
 
         void Apply(int queue)
         {
+            if (_model.Shader.IsLockedMaterial) return;
             queue = Mathf.Clamp(queue, FromShader, MaxQueue);
             if (_model.Shader.Materials.Any(m => m.renderQueue != queue)) _model.Mutate(UndoName, m => m.renderQueue = queue);
             // A clamped or unchanged entry leaves the model as it was, so put the number back here.

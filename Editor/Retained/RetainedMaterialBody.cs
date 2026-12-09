@@ -88,6 +88,7 @@ namespace Thry.ThryEditor
             };
             Action pickQueue = () =>
             {
+                if (Model.Shader.IsLockedMaterial) return;
                 int current = Model.Shader.Materials[0].renderQueue;
                 bool mixedQueue = Model.Shader.Materials.Skip(1).Any(m => m.renderQueue != current);
                 RetainedMenu.Open(queueBox.worldBound, queueCaption, queueNames.Select((label, i) => new RetainedMenu.Item
@@ -107,7 +108,7 @@ namespace Thry.ThryEditor
             }, TrickleDown.TrickleDown);
             // Presses, Enter and Space on the number open the stepper. These run before the caption's own
             // handlers, so they leave its events to it.
-            Action stepQueue = () => RetainedQueueStepper.Open(queueBox.worldBound, queueField, Model, queueName);
+            Action stepQueue = () => { if (!Model.Shader.IsLockedMaterial) RetainedQueueStepper.Open(queueBox.worldBound, queueField, Model, queueName); };
             queueField.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.button != 0 || e.target == queueCaption) return;
@@ -128,6 +129,8 @@ namespace Thry.ThryEditor
             _fields.Track(queueBox, () =>
             {
                 queueBox.style.display = Config.Instance.showRenderQueue ? DisplayStyle.Flex : DisplayStyle.None;
+                bool editable = !Model.Shader.IsLockedMaterial;
+                if (queueField.enabledSelf != editable) queueField.SetEnabled(editable);
                 queueCaption.text = RetainedText.Get(Model.Shader, "queue", "Queue");
                 int value = Model.Shader.Materials[0].renderQueue;
                 bool mixed = Model.Shader.Materials.Skip(1).Any(m => m.renderQueue != value);

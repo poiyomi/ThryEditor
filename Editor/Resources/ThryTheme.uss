@@ -9861,6 +9861,19 @@
     border-color: var(--thry-focus-color);
 }
 
+/* A locked material's queue can't change, so the field is disabled: it takes the disabled fill like other
+   disabled inputs, ignores hover, and its caption dims. The light skin's fill is set with the action row. */
+.thry-inspector .thry-action-row > .thry-queue-field > .unity-integer-field > .unity-base-text-field__input:disabled {
+    background-color: var(--thry-disabled-background);
+    border-color: var(--thry-disabled-border);
+    color: #969696;
+}
+
+.thry-inspector .thry-queue-field .thry-queue-caption:disabled {
+    color: var(--thry-muted-color);
+    opacity: .6;
+}
+
 /* Render queue stepper: the queue in a number box between minus and plus buttons, with its name below.
    The card takes its colors and radius from .thry-dropdown-menu .thry-menu-card. */
 .thry-dropdown-menu .thry-queue-stepper {
