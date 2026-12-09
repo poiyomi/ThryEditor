@@ -1,0 +1,972 @@
+/* Matte: a sample third-party theme in a soft, tactile style (soft UI, also called
+   neumorphism) for both skins, with neutral gray controls that look raised or recessed.
+   Choose it in Poi/Thry/Settings → Theme → Inspector Theme. Copy this file outside the
+   Poiyomi folder and rename it to make your own theme; see Editor/UI_STYLING.md.
+
+   Every rule below applies to both skins and takes its colors from --matte-* tokens, which
+   the dark and light palette blocks define. Gray sliders other than zero replace this
+   theme's surface colors.
+
+   Surfaces are either raised or recessed, and every one of them has the same outline
+   (--matte-outline). Raised surfaces (buttons, dropdowns, the Lock button, the render queue
+   box, section headers and slider knobs) are convex: lighter at the top than at the bottom.
+   Recessed surfaces (text fields, checkboxes, slider tracks and the bodies of open
+   sections) are darker than the background. Hovering a control lightens it and turns its
+   whole outline the focus blue; border widths never change, so nothing shifts. Pressed
+   buttons, selected buttons and a dropdown while its menu is open (thry-menu-open on the
+   dropdown) are concave: darker at the top.
+
+   Gradients use the --thry-gradient-top and --thry-gradient-bottom hooks. A gradient covers
+   its surface's fill, and the base theme colors a button's border with that same fill
+   token, so the button fill tokens below set the outline.
+
+   The on state of enum choice buttons, ButtonVector, Vector4Toggles, multi-float tiles and
+   the channel and scene preview toggle of a texture preview is a convex accent-blue
+   gradient with white text, and green with its High Contrast outline while High Contrast
+   is on. Discarded UV tiles are convex in the default theme's discard pink. The Lock button
+   is raised green while the material can be edited and red once it is locked. Checkboxes
+   keep the default size and tick and fill with the focus blue when checked. Section
+   headers are 4px taller than the header height chosen in Settings, so header checkboxes
+   clear the header outline.
+
+   The base theme gives the light skin its own rules for in-row action buttons, the Lock
+   button, the rendering mode, the render queue box, tiles and menus. The last section
+   answers them with the same selectors. */
+
+/* ===== Shapes ===== */
+.thry-inspector.thry-dark, .thry-dropdown-menu.thry-dark,
+.thry-inspector.thry-light, .thry-dropdown-menu.thry-light {
+    --thry-radius-control: 6px;
+    --thry-radius-header: 8px;
+    --thry-radius-panel: 10px;
+    --thry-radius-card: 10px;
+    --thry-radius-compact: 4px;
+}
+
+/* ===== Dark palette ===== */
+.thry-inspector.thry-dark, .thry-dropdown-menu.thry-dark {
+    /* The one outline color of every control, header and field. */
+    --matte-outline: #151515;
+    /* Raised surfaces at rest, hovered and disabled; pushed-in surfaces at rest and
+       hovered; recessed wells; top-level and nested headers. */
+    --matte-raised-top: #505050;
+    --matte-raised-bottom: #3c3c3c;
+    --matte-raised-hover-top: #585858;
+    --matte-raised-hover-bottom: #434343;
+    --matte-raised-disabled-top: #404040;
+    --matte-raised-disabled-bottom: #383838;
+    --matte-pressed-top: #282828;
+    --matte-pressed-bottom: #363636;
+    --matte-pressed-hover-top: #2c2c2c;
+    --matte-pressed-hover-bottom: #3a3a3a;
+    --matte-well-top: #1a1a1a;
+    --matte-well-bottom: #222222;
+    --matte-header-top: #4d4d4d;
+    --matte-header-bottom: #3b3b3b;
+    --matte-header-hover-top: #525252;
+    --matte-header-hover-bottom: #404040;
+    --matte-subheader-top: #474747;
+    --matte-subheader-bottom: #373737;
+    --matte-subheader-hover-top: #4e4e4e;
+    --matte-subheader-hover-bottom: #3c3c3c;
+    /* On states; High Contrast swaps these for green below. */
+    --matte-on-top: #2a63e8;
+    --matte-on-bottom: #1f4fc4;
+    --matte-on-hover-top: #3069f0;
+    --matte-on-hover-bottom: #2357d0;
+    --matte-on-pressed-top: #1d4ab8;
+    --matte-on-pressed-bottom: #2860e0;
+    --matte-on-disabled-top: #3a4a6e;
+    --matte-on-disabled-bottom: #33405c;
+    /* Slider knob on hover, the outline of a hovered checked box, and a checked box on a
+       locked material. */
+    --matte-knob-hover: #a0a0a0;
+    --matte-checked-hover-outline: #8fb0ff;
+    --matte-checked-disabled: #34456e;
+    --matte-checked-disabled-tick: #b9bdc6;
+
+    --thry-background-color: #2e2e2e;
+    --thry-chrome-background: #353535;
+    --thry-panel-background: #252525;
+    --thry-surface-color: #3d3d3d;
+    --thry-hover-color: #454545;
+    --thry-border-color: var(--matte-outline);
+    --thry-control-border-color: var(--matte-outline);
+    --thry-input-background: #1d1d1d;
+    --thry-field-background: #1d1d1d;
+    --thry-dropdown-background: var(--matte-outline);
+    --thry-dropdown-hover-background: var(--thry-focus-color);
+    /* The accent is light enough for text and icons on every surface; outlines use the
+       more vivid focus blue. */
+    --thry-accent-color: #6b97ff;
+    --thry-focus-color: #3574ff;
+    --thry-selection-background: #2b4a8e;
+    --thry-button-selected-hover-background: #33569f;
+    --thry-caption-color: #d6d6d6;
+    --thry-value-color: #ececec;
+    --thry-muted-color: #a6a6a6;
+    --thry-root-section-text-color: #ffffff;
+    --thry-action-text-color: #ececec;
+    --thry-section-background: #454545;
+    --thry-root-section-background: #454545;
+    --thry-root-section-hover-background: #4b4b4b;
+    --thry-subsection-background: #404040;
+    --thry-subsection-hover-background: #474747;
+    --thry-row-alternate: rgba(255, 255, 255, .02);
+    --thry-row-hover: rgba(255, 255, 255, .04);
+    --thry-track-color: #181818;
+    --thry-thumb-color: #858585;
+    --thry-range-fill-start: #3574ff;
+    --thry-range-fill-end: #8fb0ff;
+    /* Button fills are covered by the gradient and show as the outline: the shared
+       outline at rest, the focus blue on hover. */
+    --thry-action-background: var(--matte-outline);
+    --thry-action-hover-background: var(--thry-focus-color);
+    --thry-button-pressed-background: var(--matte-outline);
+    --thry-button-disabled-background: var(--matte-outline);
+    --thry-disabled-background: #282828;
+    --thry-disabled-border: var(--matte-outline);
+    /* The on-state fills are covered by the gradients; the borders show. */
+    --thry-toggle-on-background: #2a63e8;
+    --thry-toggle-on-hover-background: #3069f0;
+    --thry-toggle-on-pressed-background: #1d4ab8;
+    --thry-toggle-on-disabled-background: #3a4a6e;
+    --thry-toggle-on-border-color: var(--matte-outline);
+    --thry-toggle-on-disabled-border-color: var(--matte-outline);
+    --thry-toggle-on-text-color: #ffffff;
+    --thry-toggle-on-disabled-text-color: #b9bdc6;
+    --thry-uv-discard-border-color: var(--matte-outline);
+    --thry-uv-discard-disabled-border-color: var(--matte-outline);
+}
+
+/* ===== Light palette ===== */
+.thry-inspector.thry-light, .thry-dropdown-menu.thry-light {
+    --matte-outline: #9a9a9a;
+    --matte-raised-top: #f8f8f8;
+    --matte-raised-bottom: #e2e2e2;
+    --matte-raised-hover-top: #ffffff;
+    --matte-raised-hover-bottom: #eaeaea;
+    --matte-raised-disabled-top: #e6e6e6;
+    --matte-raised-disabled-bottom: #dedede;
+    --matte-pressed-top: #c9c9c9;
+    --matte-pressed-bottom: #d9d9d9;
+    --matte-pressed-hover-top: #cecece;
+    --matte-pressed-hover-bottom: #dddddd;
+    --matte-well-top: #c2c2c2;
+    --matte-well-bottom: #cbcbcb;
+    --matte-header-top: #f0f0f0;
+    --matte-header-bottom: #d8d8d8;
+    --matte-header-hover-top: #f7f7f7;
+    --matte-header-hover-bottom: #dedede;
+    --matte-subheader-top: #e8e8e8;
+    --matte-subheader-bottom: #d2d2d2;
+    --matte-subheader-hover-top: #efefef;
+    --matte-subheader-hover-bottom: #d8d8d8;
+    --matte-on-top: #2a63e8;
+    --matte-on-bottom: #1f4fc4;
+    --matte-on-hover-top: #3069f0;
+    --matte-on-hover-bottom: #2357d0;
+    --matte-on-pressed-top: #1d4ab8;
+    --matte-on-pressed-bottom: #2860e0;
+    --matte-on-disabled-top: #a7b7da;
+    --matte-on-disabled-bottom: #9aabd0;
+    --matte-knob-hover: #ffffff;
+    --matte-checked-hover-outline: #153c9c;
+    --matte-checked-disabled: #a9b9dc;
+    --matte-checked-disabled-tick: #f4f4f4;
+
+    --thry-background-color: #dcdcdc;
+    --thry-chrome-background: #e2e2e2;
+    --thry-panel-background: #d0d0d0;
+    --thry-surface-color: #e6e6e6;
+    --thry-hover-color: #ececec;
+    --thry-border-color: var(--matte-outline);
+    --thry-control-border-color: var(--matte-outline);
+    --thry-input-background: #c6c6c6;
+    --thry-field-background: #c6c6c6;
+    --thry-dropdown-background: var(--matte-outline);
+    --thry-dropdown-hover-background: var(--thry-focus-color);
+    /* The accent is dark enough for text and icons on every surface; outlines use the
+       more vivid focus blue. */
+    --thry-accent-color: #1a4fb8;
+    --thry-focus-color: #2563eb;
+    --thry-selection-background: #b8ccf2;
+    --thry-button-selected-hover-background: #c6d6f5;
+    --thry-caption-color: #262626;
+    --thry-value-color: #1a1a1a;
+    --thry-muted-color: #555555;
+    --thry-root-section-text-color: #000000;
+    --thry-action-text-color: #1a1a1a;
+    --thry-section-background: #e4e4e4;
+    --thry-root-section-background: #e4e4e4;
+    --thry-root-section-hover-background: #ebebeb;
+    --thry-subsection-background: #dedede;
+    --thry-subsection-hover-background: #e4e4e4;
+    --thry-row-alternate: rgba(0, 0, 0, .025);
+    --thry-row-hover: rgba(0, 0, 0, .045);
+    --thry-track-color: #b0b0b0;
+    --thry-thumb-color: #f4f4f4;
+    --thry-range-fill-start: #2563eb;
+    --thry-range-fill-end: #6f9bff;
+    --thry-action-background: var(--matte-outline);
+    --thry-action-hover-background: var(--thry-focus-color);
+    --thry-button-pressed-background: var(--matte-outline);
+    --thry-button-disabled-background: var(--matte-outline);
+    --thry-disabled-background: #d2d2d2;
+    --thry-disabled-border: var(--matte-outline);
+    --thry-toggle-on-background: #2a63e8;
+    --thry-toggle-on-hover-background: #3069f0;
+    --thry-toggle-on-pressed-background: #1d4ab8;
+    --thry-toggle-on-disabled-background: #a7b7da;
+    --thry-toggle-on-border-color: var(--matte-outline);
+    --thry-toggle-on-disabled-border-color: var(--matte-outline);
+    --thry-toggle-on-text-color: #ffffff;
+    --thry-toggle-on-disabled-text-color: #2b2b2b;
+    --thry-uv-discard-border-color: var(--matte-outline);
+    --thry-uv-discard-disabled-border-color: var(--matte-outline);
+}
+
+/* ===== High Contrast: green on states ===== */
+/* The dark skin keeps the default theme's bright green outline. The light skin keeps the
+   default theme's dark green outline, which its own High Contrast block sets. */
+.thry-inspector.thry-dark.thry-high-contrast {
+    --thry-toggle-on-border-color: var(--thry-monokai-green);
+    --thry-toggle-on-disabled-border-color: #7f9c48;
+    --matte-on-disabled-top: #3d5530;
+    --matte-on-disabled-bottom: #354a2a;
+}
+
+.thry-inspector.thry-light.thry-high-contrast {
+    --matte-on-disabled-top: #9bb78c;
+    --matte-on-disabled-bottom: #8fab80;
+}
+
+.thry-inspector.thry-dark.thry-high-contrast,
+.thry-inspector.thry-light.thry-high-contrast {
+    --thry-toggle-on-background: #3a7d1c;
+    --thry-toggle-on-hover-background: #3f831e;
+    --thry-toggle-on-pressed-background: #25560f;
+    --matte-on-top: #3a7d1c;
+    --matte-on-bottom: #2b6214;
+    --matte-on-hover-top: #3f831e;
+    --matte-on-hover-bottom: #2f6a17;
+    --matte-on-pressed-top: #25560f;
+    --matte-on-pressed-bottom: #33721a;
+}
+
+/* ===== Buttons ===== */
+.thry-inspector.thry-dark Button,
+.thry-inspector.thry-light Button {
+    --thry-gradient-top: var(--matte-raised-top);
+    --thry-gradient-bottom: var(--matte-raised-bottom);
+}
+
+.thry-inspector.thry-dark Button:hover,
+.thry-inspector.thry-light Button:hover {
+    --thry-gradient-top: var(--matte-raised-hover-top);
+    --thry-gradient-bottom: var(--matte-raised-hover-bottom);
+}
+
+.thry-inspector.thry-dark Button:disabled,
+.thry-inspector.thry-light Button:disabled {
+    --thry-gradient-top: var(--matte-raised-disabled-top);
+    --thry-gradient-bottom: var(--matte-raised-disabled-bottom);
+}
+
+/* Selected buttons keep the shared outline; being pushed in shows the state. */
+.thry-inspector.thry-dark Button.thry-selected,
+.thry-inspector.thry-dark Button.thry-positioning-active,
+.thry-inspector.thry-light Button.thry-selected,
+.thry-inspector.thry-light Button.thry-positioning-active {
+    --thry-button-background: var(--matte-outline);
+    --thry-button-hover-background: var(--thry-focus-color);
+}
+
+/* Selected toolbar icons stay clear with their focus-blue outline, as in the default theme. */
+.thry-inspector.thry-dark .thry-tools > .thry-icon-button.thry-selected,
+.thry-inspector.thry-light .thry-tools > .thry-icon-button.thry-selected {
+    --thry-button-background: transparent;
+    --thry-button-hover-background: transparent;
+}
+
+/* Pressed and selected buttons are pushed in. */
+.thry-inspector.thry-dark Button.thry-selected,
+.thry-inspector.thry-dark Button.thry-positioning-active,
+.thry-inspector.thry-dark .thry-contacts-chip.thry-contacts-chip-on,
+.thry-inspector.thry-dark Button:enabled:active,
+.thry-inspector.thry-light Button.thry-selected,
+.thry-inspector.thry-light Button.thry-positioning-active,
+.thry-inspector.thry-light .thry-contacts-chip.thry-contacts-chip-on,
+.thry-inspector.thry-light Button:enabled:active {
+    --thry-gradient-top: var(--matte-pressed-top);
+    --thry-gradient-bottom: var(--matte-pressed-bottom);
+}
+
+.thry-inspector.thry-dark Button.thry-selected:hover,
+.thry-inspector.thry-dark Button.thry-positioning-active:hover,
+.thry-inspector.thry-dark .thry-contacts-chip.thry-contacts-chip-on:hover,
+.thry-inspector.thry-light Button.thry-selected:hover,
+.thry-inspector.thry-light Button.thry-positioning-active:hover,
+.thry-inspector.thry-light .thry-contacts-chip.thry-contacts-chip-on:hover {
+    --thry-gradient-top: var(--matte-pressed-hover-top);
+    --thry-gradient-bottom: var(--matte-pressed-hover-bottom);
+}
+
+/* ===== Dropdowns ===== */
+.thry-inspector.thry-dark .unity-base-popup-field__input,
+.thry-inspector.thry-light .unity-base-popup-field__input {
+    --thry-gradient-top: var(--matte-raised-top);
+    --thry-gradient-bottom: var(--matte-raised-bottom);
+}
+
+/* Unity may give the hover state to the dropdown field rather than its box, so both are matched. */
+.thry-inspector.thry-dark .unity-base-popup-field__input:hover,
+.thry-inspector.thry-dark .unity-base-popup-field:hover > .unity-base-popup-field__input,
+.thry-inspector.thry-light .unity-base-popup-field__input:hover,
+.thry-inspector.thry-light .unity-base-popup-field:hover > .unity-base-popup-field__input {
+    --thry-gradient-top: var(--matte-raised-hover-top);
+    --thry-gradient-bottom: var(--matte-raised-hover-bottom);
+}
+
+.thry-inspector.thry-dark .unity-disabled .unity-base-popup-field__input,
+.thry-inspector.thry-dark .unity-base-popup-field__input:disabled,
+.thry-inspector.thry-light .unity-disabled .unity-base-popup-field__input,
+.thry-inspector.thry-light .unity-base-popup-field__input:disabled {
+    --thry-gradient-top: var(--matte-raised-disabled-top);
+    --thry-gradient-bottom: var(--matte-raised-disabled-bottom);
+}
+
+/* Dropdowns are as tall as enum choice buttons: the full property height, instead of the
+   base theme's 1px inset around a fill sized to its text. That leaves their text more room. */
+.thry-inspector.thry-dark .thry-material-controls .unity-base-popup-field__input,
+.thry-inspector.thry-dark.thry-window .unity-base-popup-field__input,
+.thry-inspector.thry-light .thry-material-controls .unity-base-popup-field__input,
+.thry-inspector.thry-light.thry-window .unity-base-popup-field__input {
+    height: var(--thry-control-height);
+    min-height: var(--thry-control-height);
+    max-height: var(--thry-control-height);
+    margin: 0;
+}
+
+/* The rendering mode sits in the action row, so it stays as tall as the Queue box and Lock
+   button beside it rather than taking the property height above. */
+.thry-inspector.thry-dark .thry-rendering-mode .unity-base-popup-field__input,
+.thry-inspector.thry-light .thry-rendering-mode .unity-base-popup-field__input {
+    height: var(--thry-section-height);
+    min-height: var(--thry-section-height);
+    max-height: var(--thry-section-height);
+}
+
+/* A dropdown stays pushed in while its menu is open. */
+.thry-inspector.thry-dark .unity-base-popup-field.thry-menu-open > .unity-base-popup-field__input,
+.thry-inspector.thry-light .unity-base-popup-field.thry-menu-open > .unity-base-popup-field__input {
+    --thry-gradient-top: var(--matte-pressed-top);
+    --thry-gradient-bottom: var(--matte-pressed-bottom);
+}
+
+.thry-inspector.thry-dark .unity-base-popup-field > .unity-base-popup-field__input,
+.thry-inspector.thry-light .unity-base-popup-field > .unity-base-popup-field__input {
+    border-width: 1px;
+    border-color: var(--matte-outline);
+}
+
+/* Disabled dropdowns keep the shared outline; the light skin's base rule would set its
+   disabled fill here. */
+.thry-inspector.thry-dark .thry-material-controls .unity-disabled .unity-base-popup-field__input,
+.thry-inspector.thry-light .thry-material-controls .unity-disabled .unity-base-popup-field__input {
+    border-color: var(--matte-outline);
+}
+
+.thry-inspector.thry-dark .unity-base-popup-field > .unity-base-popup-field__input:hover,
+.thry-inspector.thry-dark .unity-base-popup-field:hover > .unity-base-popup-field__input,
+.thry-inspector.thry-dark .unity-base-popup-field > .unity-base-popup-field__input:focus,
+.thry-inspector.thry-dark .unity-base-popup-field:focus > .unity-base-popup-field__input,
+.thry-inspector.thry-dark .unity-base-popup-field.thry-menu-open > .unity-base-popup-field__input,
+.thry-inspector.thry-light .unity-base-popup-field > .unity-base-popup-field__input:hover,
+.thry-inspector.thry-light .unity-base-popup-field:hover > .unity-base-popup-field__input,
+.thry-inspector.thry-light .unity-base-popup-field > .unity-base-popup-field__input:focus,
+.thry-inspector.thry-light .unity-base-popup-field:focus > .unity-base-popup-field__input,
+.thry-inspector.thry-light .unity-base-popup-field.thry-menu-open > .unity-base-popup-field__input {
+    border-color: var(--thry-focus-color);
+}
+
+/* A search filter that is on is pushed in, with the shared outline instead of the base
+   theme's selection blue. */
+.thry-inspector.thry-dark .thry-search-filters > .thry-filter-button.thry-filter-active > .unity-base-field__input,
+.thry-inspector.thry-light .thry-search-filters > .thry-filter-button.thry-filter-active > .unity-base-field__input {
+    --thry-gradient-top: var(--matte-pressed-top);
+    --thry-gradient-bottom: var(--matte-pressed-bottom);
+    border-color: var(--matte-outline);
+}
+
+.thry-inspector.thry-dark .thry-search-filters > .thry-filter-button.thry-filter-active > .unity-base-field__input:hover,
+.thry-inspector.thry-dark .thry-search-filters > .thry-filter-button.thry-filter-active:hover > .unity-base-field__input,
+.thry-inspector.thry-light .thry-search-filters > .thry-filter-button.thry-filter-active > .unity-base-field__input:hover,
+.thry-inspector.thry-light .thry-search-filters > .thry-filter-button.thry-filter-active:hover > .unity-base-field__input {
+    border-color: var(--thry-focus-color);
+}
+
+/* ===== Search strip ===== */
+/* The search field is a recessed field of its own with all corners rounded, and the filter
+   buttons stand beside it as separate raised buttons, without the base theme's joined strip. */
+.thry-inspector.thry-dark .thry-search,
+.thry-inspector.thry-light .thry-search {
+    border-radius: var(--thry-radius-control);
+}
+
+.thry-inspector.thry-dark .thry-search-filters,
+.thry-inspector.thry-light .thry-search-filters {
+    margin-left: 0;
+    background-color: transparent;
+}
+
+.thry-inspector.thry-dark .thry-search-filters > .thry-filter-button,
+.thry-inspector.thry-light .thry-search-filters > .thry-filter-button {
+    margin-left: 4px;
+}
+
+/* The search and clear buttons draw their icons as background images, which a gradient
+   would replace, so they stay clear on hover and press and tint the icon instead. */
+.thry-inspector.thry-dark .thry-search Button,
+.thry-inspector.thry-light .thry-search Button {
+    --thry-button-hover-background: transparent;
+    --thry-button-pressed-background: transparent;
+}
+
+.thry-inspector.thry-dark .thry-search Button:hover,
+.thry-inspector.thry-light .thry-search Button:hover {
+    -unity-background-image-tint-color: var(--thry-accent-color);
+}
+
+/* ===== Text fields: recessed ===== */
+.thry-inspector.thry-dark .unity-base-text-field__input,
+.thry-inspector.thry-light .unity-base-text-field__input {
+    --thry-gradient-top: var(--matte-well-top);
+    --thry-gradient-bottom: var(--matte-well-bottom);
+}
+
+/* The render queue box is raised like the Lock button and rendering mode beside it.
+   The base theme outlines it with the action tokens above. */
+.thry-inspector.thry-dark .thry-action-row > .thry-queue-field > .unity-integer-field > .unity-base-text-field__input,
+.thry-inspector.thry-light .thry-action-row > .thry-queue-field > .unity-integer-field > .unity-base-text-field__input {
+    --thry-gradient-top: var(--matte-raised-top);
+    --thry-gradient-bottom: var(--matte-raised-bottom);
+}
+
+.thry-inspector.thry-dark .thry-action-row > .thry-queue-field > .unity-integer-field > .unity-base-text-field__input:hover,
+.thry-inspector.thry-light .thry-action-row > .thry-queue-field > .unity-integer-field > .unity-base-text-field__input:hover {
+    --thry-gradient-top: var(--matte-raised-hover-top);
+    --thry-gradient-bottom: var(--matte-raised-hover-bottom);
+}
+
+.thry-inspector.thry-dark .thry-action-row > .thry-queue-field > .unity-integer-field > .unity-base-text-field__input:disabled,
+.thry-inspector.thry-light .thry-action-row > .thry-queue-field > .unity-integer-field > .unity-base-text-field__input:disabled {
+    --thry-gradient-top: var(--matte-raised-disabled-top);
+    --thry-gradient-bottom: var(--matte-raised-disabled-bottom);
+}
+
+/* The queue box stays pushed in while its stepper card is open. */
+.thry-inspector.thry-dark .thry-action-row > .thry-queue-field > .unity-integer-field.thry-menu-open > .unity-base-text-field__input,
+.thry-inspector.thry-light .thry-action-row > .thry-queue-field > .unity-integer-field.thry-menu-open > .unity-base-text-field__input {
+    --thry-gradient-top: var(--matte-pressed-top);
+    --thry-gradient-bottom: var(--matte-pressed-bottom);
+}
+
+/* Render queue stepper card: raised minus and plus buttons around a recessed number box. */
+.thry-dropdown-menu.thry-dark .thry-queue-step,
+.thry-dropdown-menu.thry-light .thry-queue-step {
+    --thry-gradient-top: var(--matte-raised-top);
+    --thry-gradient-bottom: var(--matte-raised-bottom);
+}
+
+.thry-dropdown-menu.thry-dark .thry-queue-step:hover,
+.thry-dropdown-menu.thry-light .thry-queue-step:hover {
+    --thry-gradient-top: var(--matte-raised-hover-top);
+    --thry-gradient-bottom: var(--matte-raised-hover-bottom);
+}
+
+.thry-dropdown-menu.thry-dark .thry-queue-step:enabled:active,
+.thry-dropdown-menu.thry-light .thry-queue-step:enabled:active {
+    --thry-gradient-top: var(--matte-pressed-top);
+    --thry-gradient-bottom: var(--matte-pressed-bottom);
+}
+
+.thry-dropdown-menu.thry-dark .thry-queue-step:disabled,
+.thry-dropdown-menu.thry-light .thry-queue-step:disabled {
+    --thry-gradient-top: var(--matte-raised-disabled-top);
+    --thry-gradient-bottom: var(--matte-raised-disabled-bottom);
+}
+
+.thry-dropdown-menu.thry-dark .thry-queue-stepper-value > .unity-base-text-field__input,
+.thry-dropdown-menu.thry-light .thry-queue-stepper-value > .unity-base-text-field__input {
+    --thry-gradient-top: var(--matte-well-top);
+    --thry-gradient-bottom: var(--matte-well-bottom);
+}
+
+/* ===== Lock button: raised green while editable, red once locked ===== */
+/* Both skins share these colors and the white label. */
+.thry-inspector.thry-dark .thry-lock-button,
+.thry-inspector.thry-light .thry-lock-button {
+    --thry-action-text-color: #ffffff;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-unlocked,
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-locked,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-unlocked,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-locked {
+    --thry-button-background: var(--matte-outline);
+    --thry-button-hover-background: var(--thry-focus-color);
+    --thry-button-pressed-background: var(--matte-outline);
+    --thry-button-disabled-background: var(--matte-outline);
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-unlocked,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-unlocked {
+    --thry-gradient-top: #4f7a28;
+    --thry-gradient-bottom: #3d6119;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-unlocked:hover,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-unlocked:hover {
+    --thry-gradient-top: #53802d;
+    --thry-gradient-bottom: #426820;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-unlocked:enabled:active,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-unlocked:enabled:active {
+    --thry-gradient-top: #33521a;
+    --thry-gradient-bottom: #3f6420;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-unlocked:disabled,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-unlocked:disabled {
+    --thry-gradient-top: #43503a;
+    --thry-gradient-bottom: #3b4634;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-locked,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-locked {
+    --thry-gradient-top: #8a3f5a;
+    --thry-gradient-bottom: #6e2f46;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-locked:hover,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-locked:hover {
+    --thry-gradient-top: #974866;
+    --thry-gradient-bottom: #77344c;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-locked:enabled:active,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-locked:enabled:active {
+    --thry-gradient-top: #57253a;
+    --thry-gradient-bottom: #6a2e44;
+}
+
+.thry-inspector.thry-dark .thry-lock-button.thry-lock-locked:disabled,
+.thry-inspector.thry-light .thry-lock-button.thry-lock-locked:disabled {
+    --thry-gradient-top: #54444a;
+    --thry-gradient-bottom: #4a3d42;
+}
+
+/* A stale Outline Bake button is raised in the locked pink. */
+.thry-inspector.thry-dark .thry-outline-bake-button.thry-outline-bake-stale,
+.thry-inspector.thry-light .thry-outline-bake-button.thry-outline-bake-stale {
+    --thry-button-background: var(--matte-outline);
+    --thry-button-hover-background: var(--thry-focus-color);
+    --thry-button-pressed-background: var(--matte-outline);
+    --thry-button-disabled-background: var(--matte-outline);
+    --thry-gradient-top: #8a3f5a;
+    --thry-gradient-bottom: #6e2f46;
+}
+
+.thry-inspector.thry-dark .thry-outline-bake-button.thry-outline-bake-stale:hover,
+.thry-inspector.thry-light .thry-outline-bake-button.thry-outline-bake-stale:hover {
+    --thry-gradient-top: #974866;
+    --thry-gradient-bottom: #77344c;
+}
+
+/* ===== Section headers: raised ===== */
+/* The base theme draws headers without a border; a 1px one carries the outline, so
+   hover changes colors only. */
+.thry-inspector.thry-dark .thry-section-header,
+.thry-inspector.thry-light .thry-section-header {
+    border-width: 1px;
+    border-color: var(--matte-outline);
+}
+
+.thry-inspector.thry-dark .thry-section-header:hover,
+.thry-inspector.thry-light .thry-section-header:hover {
+    border-color: var(--thry-focus-color);
+}
+
+.thry-inspector.thry-dark .thry-root-section > .thry-section-header,
+.thry-inspector.thry-light .thry-root-section > .thry-section-header {
+    --thry-gradient-top: var(--matte-header-top);
+    --thry-gradient-bottom: var(--matte-header-bottom);
+}
+
+.thry-inspector.thry-dark .thry-root-section > .thry-section-header:hover,
+.thry-inspector.thry-light .thry-root-section > .thry-section-header:hover {
+    --thry-gradient-top: var(--matte-header-hover-top);
+    --thry-gradient-bottom: var(--matte-header-hover-bottom);
+}
+
+.thry-inspector.thry-dark .thry-subsection-panel > .thry-section-header,
+.thry-inspector.thry-dark .thry-positioning-panel > .thry-section-header,
+.thry-inspector.thry-light .thry-subsection-panel > .thry-section-header,
+.thry-inspector.thry-light .thry-positioning-panel > .thry-section-header {
+    --thry-gradient-top: var(--matte-subheader-top);
+    --thry-gradient-bottom: var(--matte-subheader-bottom);
+}
+
+.thry-inspector.thry-dark .thry-subsection-panel > .thry-section-header:hover,
+.thry-inspector.thry-dark .thry-positioning-panel > .thry-section-header:hover,
+.thry-inspector.thry-light .thry-subsection-panel > .thry-section-header:hover,
+.thry-inspector.thry-light .thry-positioning-panel > .thry-section-header:hover {
+    --thry-gradient-top: var(--matte-subheader-hover-top);
+    --thry-gradient-bottom: var(--matte-subheader-hover-bottom);
+}
+
+/* Headers are 4px taller than the Settings → Theme header height, so header checkboxes
+   clear the 1px outline. Nested headers stay 2px shorter, as in the base theme. */
+.thry-dark.thry-header-height-18 .thry-section-header,
+.thry-light.thry-header-height-18 .thry-section-header {
+    --thry-section-height: 22px;
+    --thry-nested-section-height: 22px;
+}
+
+.thry-dark.thry-header-height-20 .thry-section-header,
+.thry-light.thry-header-height-20 .thry-section-header {
+    --thry-section-height: 24px;
+    --thry-nested-section-height: 22px;
+}
+
+.thry-dark.thry-header-height-22 .thry-section-header,
+.thry-light.thry-header-height-22 .thry-section-header {
+    --thry-section-height: 26px;
+    --thry-nested-section-height: 24px;
+}
+
+.thry-dark.thry-header-height-24 .thry-section-header,
+.thry-light.thry-header-height-24 .thry-section-header {
+    --thry-section-height: 28px;
+    --thry-nested-section-height: 26px;
+}
+
+/* Header checkboxes that sit side by side get a gap between them. */
+.thry-inspector.thry-dark .thry-header-reference,
+.thry-inspector.thry-light .thry-header-reference {
+    margin-left: 2px;
+    margin-right: 2px;
+}
+
+/* Module offers keep their wide colored left edge. */
+.thry-inspector.thry-dark .thry-module-offer > .thry-section-header,
+.thry-inspector.thry-dark .thry-module-offer > .thry-section-header:hover,
+.thry-inspector.thry-light .thry-module-offer > .thry-section-header,
+.thry-inspector.thry-light .thry-module-offer > .thry-section-header:hover {
+    border-left-width: var(--thry-border-width-strong);
+    border-left-color: var(--thry-monokai-purple);
+}
+
+.thry-inspector.thry-dark .thry-module-offer-blocked > .thry-section-header,
+.thry-inspector.thry-dark .thry-module-offer-blocked > .thry-section-header:hover,
+.thry-inspector.thry-light .thry-module-offer-blocked > .thry-section-header,
+.thry-inspector.thry-light .thry-module-offer-blocked > .thry-section-header:hover {
+    border-left-color: var(--thry-monokai-pink);
+}
+
+.thry-inspector.thry-dark .thry-module-offer-rebuild > .thry-section-header,
+.thry-inspector.thry-dark .thry-module-offer-rebuild > .thry-section-header:hover,
+.thry-inspector.thry-light .thry-module-offer-rebuild > .thry-section-header,
+.thry-inspector.thry-light .thry-module-offer-rebuild > .thry-section-header:hover {
+    border-left-color: var(--thry-monokai-orange);
+}
+
+.thry-inspector.thry-dark .thry-module-offer-update > .thry-section-header,
+.thry-inspector.thry-dark .thry-module-offer-update > .thry-section-header:hover,
+.thry-inspector.thry-light .thry-module-offer-update > .thry-section-header,
+.thry-inspector.thry-light .thry-module-offer-update > .thry-section-header:hover {
+    border-left-color: var(--thry-monokai-cyan);
+}
+
+/* ===== On states: convex accent blue, or green with High Contrast ===== */
+/* The channel a texture preview shows, and its scene preview toggle while on, take the
+   on-state colors of enum choice buttons; the base theme gives them only the selected
+   surface. A partial scene preview keeps the base theme's yellow outline. */
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-selected,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-scene-preview-active,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-selected,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-scene-preview-active {
+    --thry-button-background: var(--thry-toggle-on-background);
+    --thry-button-hover-background: var(--thry-toggle-on-hover-background);
+    --thry-button-pressed-background: var(--thry-toggle-on-pressed-background);
+    --thry-button-disabled-background: var(--thry-toggle-on-disabled-background);
+    border-color: var(--thry-toggle-on-border-color);
+    color: var(--thry-toggle-on-text-color);
+}
+
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-selected:disabled,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-scene-preview-active:disabled,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-selected:disabled,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-scene-preview-active:disabled {
+    border-color: var(--thry-toggle-on-disabled-border-color);
+    color: var(--thry-toggle-on-disabled-text-color);
+}
+
+/* Enum choice buttons, ButtonVector, Vector4Toggles, multi-float tiles and the texture
+   preview's channel and scene preview buttons. Hover turns the outline the focus blue like
+   every other control; High Contrast keeps its own outline. */
+.thry-inspector.thry-dark .thry-enum-buttons > Button.thry-selected,
+.thry-inspector.thry-dark .thry-multi-value-controls > Button.thry-selected,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-selected,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-scene-preview-active,
+.thry-inspector.thry-light .thry-enum-buttons > Button.thry-selected,
+.thry-inspector.thry-light .thry-multi-value-controls > Button.thry-selected,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-selected,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-scene-preview-active {
+    --thry-gradient-top: var(--matte-on-top);
+    --thry-gradient-bottom: var(--matte-on-bottom);
+}
+
+.thry-inspector.thry-dark .thry-enum-buttons > Button.thry-selected:hover,
+.thry-inspector.thry-dark .thry-multi-value-controls > Button.thry-selected:hover,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-selected:hover,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-scene-preview-active:hover,
+.thry-inspector.thry-light .thry-enum-buttons > Button.thry-selected:hover,
+.thry-inspector.thry-light .thry-multi-value-controls > Button.thry-selected:hover,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-selected:hover,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-scene-preview-active:hover {
+    --thry-gradient-top: var(--matte-on-hover-top);
+    --thry-gradient-bottom: var(--matte-on-hover-bottom);
+    border-color: var(--thry-focus-color);
+}
+
+.thry-inspector.thry-dark .thry-enum-buttons > Button.thry-selected:enabled:active,
+.thry-inspector.thry-dark .thry-multi-value-controls > Button.thry-selected:enabled:active,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-selected:enabled:active,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-scene-preview-active:enabled:active,
+.thry-inspector.thry-light .thry-enum-buttons > Button.thry-selected:enabled:active,
+.thry-inspector.thry-light .thry-multi-value-controls > Button.thry-selected:enabled:active,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-selected:enabled:active,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-scene-preview-active:enabled:active {
+    --thry-gradient-top: var(--matte-on-pressed-top);
+    --thry-gradient-bottom: var(--matte-on-pressed-bottom);
+}
+
+.thry-inspector.thry-dark .thry-enum-buttons > Button.thry-selected:disabled,
+.thry-inspector.thry-dark .thry-multi-value-controls > Button.thry-selected:disabled,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-selected:disabled,
+.thry-inspector.thry-dark .thry-texture-channels > Button.thry-scene-preview-active:disabled,
+.thry-inspector.thry-light .thry-enum-buttons > Button.thry-selected:disabled,
+.thry-inspector.thry-light .thry-multi-value-controls > Button.thry-selected:disabled,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-selected:disabled,
+.thry-inspector.thry-light .thry-texture-channels > Button.thry-scene-preview-active:disabled {
+    --thry-gradient-top: var(--matte-on-disabled-top);
+    --thry-gradient-bottom: var(--matte-on-disabled-bottom);
+}
+
+.thry-inspector.thry-dark.thry-high-contrast .thry-enum-buttons > Button.thry-selected:hover,
+.thry-inspector.thry-dark.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:hover,
+.thry-inspector.thry-dark.thry-high-contrast .thry-texture-channels > Button.thry-selected:hover,
+.thry-inspector.thry-dark.thry-high-contrast .thry-texture-channels > Button.thry-scene-preview-active:hover,
+.thry-inspector.thry-light.thry-high-contrast .thry-enum-buttons > Button.thry-selected:hover,
+.thry-inspector.thry-light.thry-high-contrast .thry-multi-value-controls > Button.thry-selected:hover,
+.thry-inspector.thry-light.thry-high-contrast .thry-texture-channels > Button.thry-selected:hover,
+.thry-inspector.thry-light.thry-high-contrast .thry-texture-channels > Button.thry-scene-preview-active:hover {
+    border-color: var(--thry-toggle-on-border-color);
+}
+
+/* Discarded UV tiles: convex in the default theme's discard pink, in both skins. */
+.thry-inspector.thry-dark Button.thry-uv-cell.thry-uv-discarded,
+.thry-inspector.thry-light Button.thry-uv-cell.thry-uv-discarded {
+    --thry-gradient-top: #b3265f;
+    --thry-gradient-bottom: #911d4c;
+}
+
+.thry-inspector.thry-dark Button.thry-uv-cell.thry-uv-discarded:hover,
+.thry-inspector.thry-light Button.thry-uv-cell.thry-uv-discarded:hover {
+    --thry-gradient-top: #bf2b68;
+    --thry-gradient-bottom: #9c2153;
+}
+
+.thry-inspector.thry-dark Button.thry-uv-cell.thry-uv-discarded:enabled:active,
+.thry-inspector.thry-light Button.thry-uv-cell.thry-uv-discarded:enabled:active {
+    --thry-gradient-top: #7e1a44;
+    --thry-gradient-bottom: #9c1f52;
+}
+
+.thry-inspector.thry-dark Button.thry-uv-cell.thry-uv-discarded:disabled,
+.thry-inspector.thry-light Button.thry-uv-cell.thry-uv-discarded:disabled {
+    --thry-gradient-top: #6e3d50;
+    --thry-gradient-bottom: #5e3444;
+}
+
+/* ===== Sliders: recessed track, round raised knob ===== */
+.thry-inspector.thry-dark .unity-slider.unity-base-slider--horizontal .unity-base-slider__tracker,
+.thry-inspector.thry-dark .unity-slider-int.unity-base-slider--horizontal .unity-base-slider__tracker,
+.thry-inspector.thry-light .unity-slider.unity-base-slider--horizontal .unity-base-slider__tracker,
+.thry-inspector.thry-light .unity-slider-int.unity-base-slider--horizontal .unity-base-slider__tracker {
+    height: 5px;
+    margin-top: -2px;
+    border-radius: 3px;
+    background-color: var(--thry-track-color);
+}
+
+.thry-inspector.thry-dark .unity-slider.unity-base-slider--horizontal .unity-base-slider__dragger,
+.thry-inspector.thry-dark .unity-slider-int.unity-base-slider--horizontal .unity-base-slider__dragger,
+.thry-inspector.thry-light .unity-slider.unity-base-slider--horizontal .unity-base-slider__dragger,
+.thry-inspector.thry-light .unity-slider-int.unity-base-slider--horizontal .unity-base-slider__dragger {
+    width: 12px;
+    height: 12px;
+    margin-top: -6px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: var(--matte-outline);
+    background-color: var(--thry-thumb-color);
+}
+
+.thry-inspector.thry-dark .unity-slider:hover .unity-base-slider__dragger,
+.thry-inspector.thry-dark .unity-slider:focus .unity-base-slider__dragger,
+.thry-inspector.thry-dark .unity-slider-int:hover .unity-base-slider__dragger,
+.thry-inspector.thry-dark .unity-slider-int:focus .unity-base-slider__dragger,
+.thry-inspector.thry-light .unity-slider:hover .unity-base-slider__dragger,
+.thry-inspector.thry-light .unity-slider:focus .unity-base-slider__dragger,
+.thry-inspector.thry-light .unity-slider-int:hover .unity-base-slider__dragger,
+.thry-inspector.thry-light .unity-slider-int:focus .unity-base-slider__dragger {
+    border-color: var(--thry-focus-color);
+    background-color: var(--matte-knob-hover);
+}
+
+/* ===== Checkboxes: recessed, focus blue when checked ===== */
+/* They keep the default size and tick. The unchecked fill and outline come from the
+   field and control border tokens above. */
+.thry-inspector.thry-dark .thry-material-controls .unity-toggle__checkmark,
+.thry-inspector.thry-light .thry-material-controls .unity-toggle__checkmark {
+    border-radius: 4px;
+}
+
+.thry-inspector.thry-dark .thry-material-controls .thry-property-value > .unity-toggle:checked > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-inspector.thry-light .thry-material-controls .thry-property-value > .unity-toggle:checked > .unity-toggle__input > .unity-toggle__checkmark {
+    background-color: var(--thry-focus-color);
+    -unity-background-image-tint-color: #ffffff;
+}
+
+.thry-inspector.thry-dark .thry-material-controls .thry-property-value > .unity-toggle:hover > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-inspector.thry-light .thry-material-controls .thry-property-value > .unity-toggle:hover > .unity-toggle__input > .unity-toggle__checkmark {
+    border-color: var(--thry-focus-color);
+}
+
+/* On a checked box the focus blue would vanish into the fill, so hover uses another blue. */
+.thry-inspector.thry-dark .thry-material-controls .thry-property-value > .unity-toggle:checked:hover > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-inspector.thry-light .thry-material-controls .thry-property-value > .unity-toggle:checked:hover > .unity-toggle__input > .unity-toggle__checkmark {
+    border-color: var(--matte-checked-hover-outline);
+}
+
+.thry-inspector.thry-dark .thry-material-controls .thry-property-value > .unity-toggle:checked:disabled > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-inspector.thry-light .thry-material-controls .thry-property-value > .unity-toggle:checked:disabled > .unity-toggle__input > .unity-toggle__checkmark {
+    background-color: var(--matte-checked-disabled);
+    border-color: var(--matte-outline);
+    -unity-background-image-tint-color: var(--matte-checked-disabled-tick);
+}
+
+/* Header checkboxes fill the same way. Their outline is left alone at rest so a toggle in
+   the preset keeps its marker-colored outline. */
+.thry-inspector.thry-dark .thry-header-reference > .unity-toggle:checked > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-inspector.thry-light .thry-header-reference > .unity-toggle:checked > .unity-toggle__input > .unity-toggle__checkmark {
+    background-color: var(--thry-focus-color);
+    -unity-background-image-tint-color: #ffffff;
+}
+
+.thry-inspector.thry-dark .thry-header-reference > .unity-toggle:hover > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-inspector.thry-light .thry-header-reference > .unity-toggle:hover > .unity-toggle__input > .unity-toggle__checkmark {
+    border-color: var(--thry-focus-color);
+}
+
+.thry-inspector.thry-dark .thry-header-reference > .unity-toggle:checked:hover > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-inspector.thry-light .thry-header-reference > .unity-toggle:checked:hover > .unity-toggle__input > .unity-toggle__checkmark {
+    border-color: var(--matte-checked-hover-outline);
+}
+
+.thry-inspector.thry-dark .thry-header-reference > .unity-toggle:checked:disabled > .unity-toggle__input > .unity-toggle__checkmark,
+.thry-inspector.thry-light .thry-header-reference > .unity-toggle:checked:disabled > .unity-toggle__input > .unity-toggle__checkmark {
+    background-color: var(--matte-checked-disabled);
+    -unity-background-image-tint-color: var(--matte-checked-disabled-tick);
+}
+
+/* ===== Menus ===== */
+/* Menu cards sit on the recessed panel color with the shared outline, and the separator
+   and highlighted row use the palette, in place of the light skin's fixed grays. */
+.thry-dropdown-menu.thry-dark .thry-menu-card,
+.thry-dropdown-menu.thry-light .thry-menu-card {
+    background-color: var(--thry-panel-background);
+    border-color: var(--matte-outline);
+}
+
+.thry-dropdown-menu.thry-light .thry-menu-selected {
+    background-color: var(--thry-selection-background);
+}
+
+.thry-dropdown-menu.thry-light .thry-menu-separator {
+    background-color: var(--thry-border-color);
+}
+
+/* ===== Light skin: answers to the base theme's light-only rules ===== */
+/* In-row actions (bake, mask picker, prefab spawner, positioning) and the action row,
+   including the Lock button, take the shared outline and turn it the focus blue on hover. */
+.thry-inspector.thry-light .thry-material-controls Button.thry-action-button,
+.thry-inspector.thry-light .thry-material-controls Button.thry-mask-picker,
+.thry-inspector.thry-light .thry-material-controls .thry-action-row Button {
+    --thry-button-background: var(--matte-outline);
+    --thry-button-hover-background: var(--thry-focus-color);
+    --thry-button-pressed-background: var(--matte-outline);
+    --thry-button-disabled-background: var(--matte-outline);
+    border-color: var(--matte-outline);
+}
+
+.thry-inspector.thry-light .thry-material-controls Button.thry-action-button.thry-selected,
+.thry-inspector.thry-light .thry-material-controls Button.thry-action-button.thry-positioning-active {
+    --thry-button-background: var(--matte-outline);
+    --thry-button-hover-background: var(--thry-focus-color);
+    --thry-button-pressed-background: var(--matte-outline);
+    border-color: var(--matte-outline);
+}
+
+.thry-inspector.thry-light .thry-material-controls Button.thry-action-button:hover,
+.thry-inspector.thry-light .thry-material-controls Button.thry-mask-picker:hover,
+.thry-inspector.thry-light .thry-material-controls .thry-action-row Button:hover {
+    border-color: var(--thry-focus-color);
+}
+
+/* The rendering mode and render queue box beside the Lock button. */
+.thry-inspector.thry-light .thry-material-controls .thry-action-row .thry-rendering-mode .unity-base-popup-field__input,
+.thry-inspector.thry-light .thry-material-controls .thry-action-row > .thry-queue-field > .unity-integer-field > .unity-base-text-field__input {
+    border-color: var(--matte-outline);
+}
+
+.thry-inspector.thry-light .thry-material-controls .thry-action-row .thry-rendering-mode .unity-base-popup-field__input:hover,
+.thry-inspector.thry-light .thry-material-controls .thry-action-row .thry-rendering-mode .unity-base-popup-field:hover > .unity-base-popup-field__input,
+.thry-inspector.thry-light .thry-material-controls .thry-action-row .thry-rendering-mode .unity-base-popup-field.thry-menu-open > .unity-base-popup-field__input,
+.thry-inspector.thry-light .thry-material-controls .thry-action-row > .thry-queue-field > .unity-integer-field > .unity-base-text-field__input:hover,
+.thry-inspector.thry-light .thry-material-controls .thry-action-row > .thry-queue-field > .unity-integer-field.thry-menu-open > .unity-base-text-field__input {
+    border-color: var(--thry-focus-color);
+}
+
+/* UV tiles and ButtonVector, Vector4Toggles and multi-float tiles. */
+.thry-inspector.thry-light Button.thry-uv-cell {
+    --thry-button-background: var(--matte-outline);
+    --thry-button-hover-background: var(--thry-focus-color);
+    --thry-button-pressed-background: var(--matte-outline);
+    --thry-button-disabled-background: var(--matte-outline);
+}
+
+.thry-inspector.thry-light .thry-multi-value-controls > Button:hover {
+    border-color: var(--thry-focus-color);
+}
+
+/* Render queue stepper buttons. */
+.thry-dropdown-menu.thry-light .thry-queue-step {
+    --thry-button-background: var(--matte-outline);
+    --thry-button-hover-background: var(--thry-focus-color);
+    --thry-button-pressed-background: var(--matte-outline);
+}
