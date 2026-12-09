@@ -9850,6 +9850,89 @@
     align-self: center;
 }
 
+/* The number is read-only here: a press opens the stepper card, so it shows the pointer, not a text cursor,
+   and keeps the focus border while the card is open. */
+.thry-inspector .thry-queue-field .unity-base-text-field__input,
+.thry-inspector .thry-queue-field .unity-text-element--inner-input-field-component {
+    cursor: arrow;
+}
+
+.thry-inspector .thry-action-row > .thry-queue-field > .unity-integer-field.thry-menu-open > .unity-base-text-field__input {
+    border-color: var(--thry-focus-color);
+}
+
+/* Render queue stepper: the queue in a number box between minus and plus buttons, with its name below.
+   The card takes its colors and radius from .thry-dropdown-menu .thry-menu-card. */
+.thry-dropdown-menu .thry-queue-stepper {
+    padding: var(--thry-space-8);
+}
+
+.thry-queue-stepper-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.thry-dropdown-menu .thry-queue-step {
+    width: 26px;
+    height: var(--thry-section-height);
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.thry-queue-step-icon {
+    width: 10px;
+    height: 10px;
+}
+
+.thry-dropdown-menu .thry-queue-stepper-value {
+    width: 72px;
+    height: var(--thry-section-height);
+    margin: 0 var(--thry-space-4);
+}
+
+.thry-dropdown-menu .thry-queue-stepper-value > .unity-base-text-field__input {
+    height: var(--thry-section-height);
+    min-height: var(--thry-section-height);
+    margin: 0;
+    padding: 0 var(--thry-space-4);
+    background-color: var(--thry-field-background);
+    border-color: var(--thry-control-border-color);
+    border-width: var(--thry-border-width);
+    border-radius: var(--thry-radius-control);
+    color: var(--thry-value-color);
+    font-size: var(--thry-font-size);
+}
+
+.thry-dropdown-menu .thry-queue-stepper-value > .unity-base-text-field__input:focus,
+.thry-dropdown-menu .thry-queue-stepper-value:focus > .unity-base-text-field__input {
+    border-color: var(--thry-focus-color);
+}
+
+.thry-dropdown-menu .thry-queue-stepper-value .unity-text-element--inner-input-field-component {
+    flex-grow: 1;
+    -unity-text-align: middle-center;
+}
+
+.thry-dropdown-menu .thry-queue-stepper-name {
+    margin: var(--thry-space-6) 0 0 0;
+    padding: 0;
+    font-size: var(--thry-font-size);
+    color: var(--thry-value-color);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* In the light skin the steps are a mid gray, darker than the card (#c9c9c9) in every state, so they don't wash out against it. */
+.thry-dropdown-menu.thry-light .thry-queue-step {
+    --thry-button-background: #b3b3b3;
+    --thry-button-hover-background: #bdbdbd;
+    --thry-button-pressed-background: #a4a4a4;
+}
+
 /* A theme index beside a color is a small dropdown captioned Theme. A picked theme adds its color and number. */
 .thry-inspector .thry-with-reference > .thry-theme-chip-host {
     flex-grow: 0;

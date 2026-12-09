@@ -71,13 +71,21 @@ namespace Thry.ThryEditor
                 actionRow.Add(renderingMode);
             }
             var queueBox = new VisualElement(); queueBox.AddToClassList("thry-queue-field");
-            var queueField = new UnityEngine.UIElements.IntegerField { name = "thry-render-queue", isDelayed = true };
-            // The caption is the named-queue picker; the number beside it stays a plain number box.
+            // The number is shown here, not typed into: it opens a card that steps the queue or takes a typed one.
+            var queueField = new UnityEngine.UIElements.IntegerField { name = "thry-render-queue", isReadOnly = true, selectAllOnFocus = false, selectAllOnMouseUp = false };
+            // The caption is the named-queue picker; the number beside it opens the stepper.
             var queueCaption = new Label { name = "thry-render-queue-preset", focusable = true, tabIndex = 0 };
             queueCaption.AddToClassList("thry-rendering-caption"); queueCaption.AddToClassList("thry-queue-caption");
             queueField.Q(className: UnityEngine.UIElements.IntegerField.inputUssClassName)?.Insert(0, queueCaption);
             string[] queueNames = { RetainedText.Get(Model.Shader, "queue_shader", "From Shader"), RetainedText.Get(Model.Shader, "queue_background", "Background"), RetainedText.Get(Model.Shader, "queue_geometry", "Geometry"), RetainedText.Get(Model.Shader, "queue_alpha_test", "AlphaTest"), RetainedText.Get(Model.Shader, "queue_transparent", "Transparent"), RetainedText.Get(Model.Shader, "queue_overlay", "Overlay") };
             int[] queueValues = { -1, 1000, 2000, 2450, 3000, 4000 };
+            // A queue matching no named one is described by its offset from the nearest, as Unity
+            // does: 2225 reads "Geometry +225". The tooltip and the stepper's caption both use it.
+            Func<int, string> queueName = value =>
+            {
+                int index = Array.IndexOf(queueValues, value);
+                return index < 0 ? Helpers.RenderQueueHelper.GetDisplayName(value, queueNames, queueValues) : queueNames[index];
+            };
             Action pickQueue = () =>
             {
                 int current = Model.Shader.Materials[0].renderQueue;
@@ -97,6 +105,24 @@ namespace Thry.ThryEditor
             {
                 Helpers.EventExtensions.PreventDefaultHandling(e); e.StopImmediatePropagation(); pickQueue();
             }, TrickleDown.TrickleDown);
+            // Presses, Enter and Space on the number open the stepper. These run before the caption's own
+            // handlers, so they leave its events to it.
+            Action stepQueue = () => RetainedQueueStepper.Open(queueBox.worldBound, queueField, Model, queueName);
+            queueField.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0 || e.target == queueCaption) return;
+                Helpers.EventExtensions.PreventDefaultHandling(e); e.StopImmediatePropagation(); stepQueue();
+            }, TrickleDown.TrickleDown);
+            queueField.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (e.target == queueCaption || e.keyCode != KeyCode.Return && e.keyCode != KeyCode.KeypadEnter && e.keyCode != KeyCode.Space) return;
+                Helpers.EventExtensions.PreventDefaultHandling(e); e.StopImmediatePropagation(); stepQueue();
+            }, TrickleDown.TrickleDown);
+            queueField.RegisterCallback<NavigationSubmitEvent>(e =>
+            {
+                if (e.target == queueCaption) return;
+                Helpers.EventExtensions.PreventDefaultHandling(e); e.StopImmediatePropagation(); stepQueue();
+            }, TrickleDown.TrickleDown);
             queueBox.Add(queueField);
             _fields.DecoratePreset(queueBox, Model.Shader.RetainedQueue, true);
             _fields.Track(queueBox, () =>
@@ -106,14 +132,9 @@ namespace Thry.ThryEditor
                 int value = Model.Shader.Materials[0].renderQueue;
                 bool mixed = Model.Shader.Materials.Skip(1).Any(m => m.renderQueue != value);
                 RetainedFields.SynchronizeValue(queueField, value, mixed);
-                int index = Array.IndexOf(queueValues, value);
-                // A queue matching no named one is described by its offset from the nearest, as Unity
-                // does: 2225 reads "Geometry +225".
-                string tooltip = RetainedText.Get(Model.Shader, "render_queue", "Render Queue")
-                    + (mixed ? "" : ": " + (index < 0 ? Helpers.RenderQueueHelper.GetDisplayName(value, queueNames, queueValues) : queueNames[index]));
+                string tooltip = RetainedText.Get(Model.Shader, "render_queue", "Render Queue") + (mixed ? "" : ": " + queueName(value));
                 if (queueBox.tooltip != tooltip) queueBox.tooltip = tooltip;
             });
-            queueField.RegisterValueChangedCallback(e => Model.Mutate(RetainedText.Get(Model.Shader, "render_queue", "Render Queue"), m => m.renderQueue = e.newValue));
             actionRow.Add(queueBox);
             if (shader.RetainedOptimizer != null)
             {

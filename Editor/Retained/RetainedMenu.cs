@@ -61,15 +61,18 @@ namespace Thry.ThryEditor
             }, TrickleDown.TrickleDown);
         }
 
-        internal static void OpenContext(Vector2 position, VisualElement target, IEnumerable<Item> items)
-            => Open(new Rect(position, Vector2.zero), target, items);
+        internal static void OpenContext(Vector2 position, VisualElement target, IEnumerable<Item> items) => Open(new Rect(position, Vector2.zero), target, items);
 
+        // Overlays cover the window holding the target rather than the whole panel, which can host several.
+        internal static VisualElement PanelRootOf(VisualElement target)
+        {
+            var window = Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(candidate => candidate.rootVisualElement.panel == target.panel && candidate.rootVisualElement.Contains(target));
+            return window == null ? target.panel.visualTree : window.rootVisualElement;
+        }
         internal static void Open(Rect anchor, VisualElement target, IEnumerable<Item> items)
         {
             if (target.panel == null) return;
-            var window = Resources.FindObjectsOfTypeAll<EditorWindow>()
-                .FirstOrDefault(candidate => candidate.rootVisualElement.panel == target.panel && candidate.rootVisualElement.Contains(target));
-            var panelRoot = window == null ? target.panel.visualTree : window.rootVisualElement;
+            var panelRoot = PanelRootOf(target);
             panelRoot.Q<RetainedMenu>()?.Close(false);
             var menu = new RetainedMenu(anchor, target, BuildHierarchy(items), panelRoot);
             panelRoot.Add(menu);
@@ -356,13 +359,19 @@ namespace Thry.ThryEditor
         void CloseAndTraverse(bool backwards)
         {
             Close(false);
-            if (_target.panel == null) return;
+            TabFrom(_target, backwards);
+        }
+
+        // Moves focus on from the control an overlay opened under, as Tab would have from it.
+        internal static void TabFrom(VisualElement target, bool backwards)
+        {
+            if (target.panel == null) return;
             // Use the panel's normal Tab handling, including composite native fields and
             // their delegated focus targets. A new focus ring can return the opener itself.
-            _target.Focus();
+            target.Focus();
             using (var key = KeyDownEvent.GetPooled(new Event { type = EventType.KeyDown, keyCode = KeyCode.Tab,
                 character = '\t', modifiers = backwards ? EventModifiers.Shift : EventModifiers.None }))
-            { key.target = _target; _target.SendEvent(key); }
+            { key.target = target; target.SendEvent(key); }
         }
     }
 }
