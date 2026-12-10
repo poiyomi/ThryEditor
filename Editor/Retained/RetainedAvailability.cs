@@ -196,7 +196,8 @@ namespace Thry.ThryEditor
             }
             else return false;
             var locale = property.MyShaderUI?.Locale;
-            if (locale != null) names = names.Select(name => locale.Get(name, name)).ToArray();
+            string owner = property.MaterialProperty?.name;
+            names = names.Select(name => locale != null ? locale.Get(name, EnumLabels.Shown(owner, name)) : EnumLabels.Shown(owner, name)).ToArray();
             return true;
         }
 

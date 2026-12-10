@@ -57,6 +57,19 @@ namespace Thry.ThryEditor
 
         public static void Invalidate() => Revision++;
 
+        private static readonly Dictionary<(string, string), string> Renames = new Dictionary<(string, string), string>();
+
+        // Shows a choice under another name. A keyword enum's names in the shader are its keywords, so those cannot change.
+        public static void Rename(string property, string choice, string shown)
+        {
+            if (string.IsNullOrEmpty(property) || string.IsNullOrEmpty(choice)) return;
+            if (string.IsNullOrEmpty(shown)) Renames.Remove((property, choice)); else Renames[(property, choice)] = shown;
+            Invalidate();
+        }
+
+        internal static string Shown(string property, string choice)
+            => property != null && choice != null && Renames.TryGetValue((property, choice), out string shown) ? shown : choice;
+
         internal static bool Has(string property) => property != null && Providers.ContainsKey(property);
 
         // Locking renames animated properties to <name>_<suffix>; labels stay registered under the original name.

@@ -594,7 +594,7 @@ namespace Thry.ThryEditor
                 || property.MaterialProperty.name == "_PathSourceDirB" || property.MaterialProperty.name == "_PathSourceDirA")
                 names = names.Select(n => n == "UV X Axis" ? "X axis" : n == "UV Y Axis" ? "Y axis" : n).ToArray();
             int white = Array.IndexOf(names, "White");
-            names = names.Select(n => Model.Shader.Locale.Get(n,n)).ToArray();
+            names = names.Select(n => Model.Shader.Locale.Get(n,EnumLabels.Shown(property.MaterialProperty.name,n))).ToArray();
             bool channels = new[] { "R", "G", "B", "A" }.All(channel => names.Contains(channel));
             if (buttons && names.Length >= 2 && names.Length <= (channels ? 6 : 4) && names.Sum(n => n.Length) <= 22 && !(property.Options.on_value_actions?.Length > 0)
                 && EnumLabels.Resolve(property.MaterialProperty.name, property.MaterialProperty.targets) == null)
