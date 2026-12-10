@@ -10304,6 +10304,10 @@
     background-color: var(--thry-value-color);
 }
 
+.thry-inspector .thry-range-slider.thry-shade-lane.thry-shade-single.unity-base-slider--horizontal:focus .thry-range-slider__anchor {
+    background-color: var(--thry-value-color);
+}
+
 .thry-shade-details {
     margin-left: 18px;
     margin-bottom: var(--thry-space-4);
