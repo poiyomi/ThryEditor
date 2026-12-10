@@ -22,6 +22,14 @@ namespace Thry.ThryEditor
         public static void Style(VisualElement root) => RetainedWindow.Style(root);
         public static void Dropdown(DropdownField field) => RetainedWindow.Dropdown(field);
         public static void DropdownIcons(DropdownField field, Func<int, UnityEngine.Texture2D> icons) => RetainedWindow.DropdownIcons(field, icons);
+        public static VisualElement Row(string label, out VisualElement value) => RetainedFields.Row(label, out value);
+        // The inspector's range slider. Write is told which ends moved: 1 the start, 2 the end, 3 both. Refresh re-reads the values.
+        public static VisualElement RangeSlider(Func<UnityEngine.Vector2> read, Func<UnityEngine.Vector2> limits, Action<UnityEngine.Vector2, int> write, Action begin, Action end, out Action refresh)
+        {
+            var slider = new RetainedRangeSlider(read, limits, write, ends => begin?.Invoke(), null, end);
+            refresh = slider.Refresh;
+            return slider;
+        }
         public static void Prompt(string title, string value, System.Action<string> save) => RetainedTextPrompt.Open(title, value, save);
         public static ToolbarSearchField Search(string placeholder) => RetainedWindow.Search(placeholder);
         public static void Menu(VisualElement anchor, IEnumerable<MenuItem> items)

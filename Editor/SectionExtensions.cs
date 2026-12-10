@@ -20,6 +20,9 @@ namespace Thry.ThryEditor
             public IReadOnlyList<Renderer> Renderers => _model.Renderers;
             public bool CanEdit(string property) => property != null && _model.Shader.PropertyDictionary != null
                 && _model.Shader.PropertyDictionary.TryGetValue(property, out var part) && _model.CanEdit(part);
+            // The property's usual row, for an extension that lays out rows of a section it hides. Inline leaves out the caption.
+            public VisualElement Field(string property, bool inline = false) => property != null && _model.Shader.PropertyDictionary != null
+                && _model.Shader.PropertyDictionary.TryGetValue(property, out var part) ? _fields.Field(part, inline) : null;
             public void Mutate(string undoName, Action<Material> edit) => _model.Mutate(undoName, edit);
             public void Notify() => _model.Notify();
             public void Navigate(string property)

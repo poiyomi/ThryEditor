@@ -71,6 +71,10 @@ namespace Thry.ThryEditor
             return partial;
         }
 
+        // A section an extension draws itself has no element of its own.
+        static bool Replaced(ShaderPart part) => part.Parent is ShaderGroup parent
+            && SectionExtensions.IsHidden(parent.MaterialProperty?.name, part.MaterialProperty?.name);
+
         bool Route(ShaderEditor shader, ShaderPart part)
         {
             var anchor = part;
@@ -83,9 +87,10 @@ namespace Thry.ThryEditor
                 anchor = owner;
             }
             if (!Placed(anchor)) return false;
+            while (anchor is ShaderGroup && Replaced(anchor)) anchor = anchor.Parent;
             var chain = new List<ShaderGroup>();
             for (var group = anchor.Parent as ShaderGroup; group != null && group.MaterialProperty != null; group = group.Parent as ShaderGroup)
-                chain.Insert(0, group);
+                if (!Replaced(group)) chain.Insert(0, group);
             int shown = 0;
             while (shown < chain.Count && chain[shown].RetainedVisible) shown++;
             if (shown < chain.Count || !anchor.RetainedVisible)
@@ -145,6 +150,7 @@ namespace Thry.ThryEditor
                 texture.showFoldoutProperties = true; return true;
             }
             if (owner is RetainedSubcategory subcategory) { subcategory.Reveal(); return true; }
+            if (hidden.userData is Action reveal) { reveal(); return true; }
             if (owner is Foldout foldout && !foldout.value) { foldout.SetValueWithoutNotify(true); return true; }
             return false;
         }

@@ -10234,3 +10234,82 @@
     flex-shrink: 0;
     margin-right: var(--thry-space-4);
 }
+
+/* Shadows: the Multilayer Math layers on one bar. Each lane opens to its layer's rows. */
+.thry-shade-value {
+    flex-direction: row;
+    align-items: center;
+}
+
+.thry-shade-swatch {
+    width: 44px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.thry-shade-ramp {
+    flex-grow: 1;
+    height: 20px;
+    margin: 0 var(--thry-space-7) 0 var(--thry-space-12);
+    border-width: var(--thry-border-width);
+    border-color: var(--thry-control-border-color);
+    border-radius: var(--thry-radius-control);
+    overflow: hidden;
+}
+
+.thry-shade-layer > .thry-property-label {
+    padding-left: 18px;
+}
+
+.thry-shade-layer.thry-shade-open > .thry-property-label {
+    color: var(--thry-value-color);
+}
+
+.thry-shade-caret {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    margin-top: -7px;
+}
+
+/* The slider's own track is inset 7px, which lines its ends up with the ramp. */
+.thry-inspector .thry-range-slider.thry-shade-lane {
+    margin: 0 0 0 5px;
+}
+
+/* A slimmer range slider for the lanes: every part sits on the same centre line. */
+.thry-inspector .thry-range-slider.thry-shade-lane.unity-base-slider--horizontal .unity-base-slider__tracker {
+    height: 2px;
+    margin: -1px 0 0;
+    background-color: var(--thry-control-border-color);
+}
+
+.thry-inspector .thry-range-slider.thry-shade-lane .thry-range-slider__fill {
+    height: 6px;
+    margin-top: -3px;
+    --range-fill-start: var(--thry-ramp-line-color);
+    --range-fill-end: var(--thry-ramp-line-color);
+}
+
+.thry-inspector .thry-range-slider.thry-shade-lane.unity-base-slider--horizontal .unity-base-slider__dragger {
+    width: 3px;
+    height: 10px;
+    margin: -5px 0 0;
+    border-radius: 1px;
+    background-color: var(--thry-ramp-handle-color);
+}
+
+.thry-inspector .thry-range-slider.thry-shade-lane.unity-base-slider--horizontal:hover .unity-base-slider__dragger,
+.thry-inspector .thry-range-slider.thry-shade-lane.unity-base-slider--horizontal:focus .thry-range-slider__anchor--selected {
+    background-color: var(--thry-value-color);
+}
+
+.thry-shade-details {
+    margin-left: 18px;
+    margin-bottom: var(--thry-space-4);
+}
+
+.thry-shade-lane.thry-shade-off {
+    opacity: 0.45;
+}
+
