@@ -10226,3 +10226,11 @@
     min-width: 150px;
     margin: 0 0 0 var(--thry-space-8);
 }
+
+/* The picked choice's picture in a dropdown whose menu shows pictures. */
+.thry-dropdown-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-right: var(--thry-space-4);
+}

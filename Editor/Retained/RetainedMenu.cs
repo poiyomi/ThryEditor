@@ -22,6 +22,7 @@ namespace Thry.ThryEditor
             internal bool Separator;
             internal List<Item> Children;
             internal Action<Painter2D, VisualElement> IconDraw;
+            internal Texture2D Image;
             internal string ClassName;
         }
         readonly List<VisualElement> _rows = new List<VisualElement>();
@@ -188,7 +189,7 @@ namespace Thry.ThryEditor
                     level = branch.Children;
                 }
                 level.Add(new Item { Text = path[path.Length - 1], Action = original.Action, Checked = original.Checked,
-                    Separator = original.Separator, Children = original.Children, IconDraw = original.IconDraw, ClassName = original.ClassName });
+                    Separator = original.Separator, Children = original.Children, IconDraw = original.IconDraw, Image = original.Image, ClassName = original.ClassName });
             }
             return root.ToArray();
         }
@@ -249,7 +250,7 @@ namespace Thry.ThryEditor
                 var back = new Button(Back) { text = "\u2039 " + RetainedText.Get("back", "Back"), name = "thry-menu-back" };
                 back.AddToClassList("thry-menu-back"); _scroll.Add(back);
             }
-            bool icons = _items.Any(item => item.IconDraw != null);
+            bool icons = _items.Any(item => item.IconDraw != null || item.Image != null);
             for (int i = 0; i < _items.Length; i++)
             {
                 int index = i; var item = _items[i]; var row = new VisualElement();
@@ -263,6 +264,7 @@ namespace Thry.ThryEditor
                         var icon = new VisualElement { pickingMode = PickingMode.Ignore };
                         icon.AddToClassList("thry-menu-icon");
                         if (item.IconDraw != null) icon.generateVisualContent += context => item.IconDraw(context.painter2D, icon);
+                        if (item.Image != null) icon.style.backgroundImage = item.Image;
                         row.Add(icon);
                     }
                     var caption = new Label(item.Text) { tooltip = item.Text }; caption.style.flexGrow = 1; row.Add(caption); _captions.Add(caption);

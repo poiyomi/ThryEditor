@@ -86,10 +86,33 @@ namespace Thry.ThryEditor
             Action show=()=>{
                 field.Focus();
                 RetainedMenu.Open(field.worldBound, field, field.choices.Select((choice, index) => new RetainedMenu.Item
-                { Text = choice, Checked = field.index == index, Action = () => SelectDropdownChoice(field, choice) }));
+                { Text = choice, Checked = field.index == index, Image = DropdownIcon(field, index), Action = () => SelectDropdownChoice(field, choice) }));
             };
             field.RegisterCallback<PointerDownEvent>(e=>{if(e.button!=0)return;e.PreventDefaultHandling();e.StopImmediatePropagation();show();},TrickleDown.TrickleDown);
             field.RegisterCallback<NavigationSubmitEvent>(e=>{e.PreventDefaultHandling();e.StopImmediatePropagation();show();},TrickleDown.TrickleDown);
+        }
+
+        static readonly ConditionalWeakTable<DropdownField, Func<int, Texture2D>> DropdownIconSources = new ConditionalWeakTable<DropdownField, Func<int, Texture2D>>();
+
+        internal static Texture2D DropdownIcon(DropdownField field, int index)
+            => DropdownIconSources.TryGetValue(field, out var icons) ? icons(index) : null;
+
+        // Shows a picture beside each choice in the field's menu, and the picked choice's picture in the field.
+        internal static void DropdownIcons(DropdownField field, Func<int, Texture2D> icons)
+        {
+            if (field == null || icons == null || DropdownIconSources.TryGetValue(field, out _)) return;
+            DropdownIconSources.Add(field, icons);
+            var picked = new VisualElement { pickingMode = PickingMode.Ignore }; picked.AddToClassList("thry-dropdown-icon");
+            field.Q(className: BasePopupField<string, string>.inputUssClassName)?.Insert(0, picked);
+            Action update = () =>
+            {
+                var image = field.showMixedValue ? null : icons(field.index);
+                picked.style.backgroundImage = image;
+                picked.style.display = image ? DisplayStyle.Flex : DisplayStyle.None;
+            };
+            // The caption changes with every value change, notified or not.
+            field.RegisterCallback<ChangeEvent<string>>(e => update());
+            update();
         }
 
         internal static void SelectDropdownChoice(DropdownField field, string value, bool applyOnReselect = false)

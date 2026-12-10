@@ -21,6 +21,7 @@ namespace Thry.ThryEditor
         }
         public static void Style(VisualElement root) => RetainedWindow.Style(root);
         public static void Dropdown(DropdownField field) => RetainedWindow.Dropdown(field);
+        public static void DropdownIcons(DropdownField field, Func<int, UnityEngine.Texture2D> icons) => RetainedWindow.DropdownIcons(field, icons);
         public static void Prompt(string title, string value, System.Action<string> save) => RetainedTextPrompt.Open(title, value, save);
         public static ToolbarSearchField Search(string placeholder) => RetainedWindow.Search(placeholder);
         public static void Menu(VisualElement anchor, IEnumerable<MenuItem> items)

@@ -193,6 +193,7 @@ namespace Thry.ThryEditor
                 {
                     Text = choice,
                     Checked = i == field.index,
+                    Image = RetainedWindow.DropdownIcon(field, i),
                     Action = () => { if (i < field.choices.Count) RetainedWindow.SelectDropdownChoice(field, field.choices[i], applyOnReselect); }
                 }).ToList();
                 var extra = actions?.Invoke()?.ToList();
