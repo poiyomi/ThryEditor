@@ -247,6 +247,9 @@ namespace Thry.ThryEditor
             "fixed4"
         };
 
+        // Drawers whose property picks one of a list of whole numbers
+        static readonly string[] EnumDrawerNames = { "Enum", "KeywordEnum", "ThryWideEnum" };
+
         public static readonly HashSet<string> IllegalPropertyRenames = new HashSet<string>()
         {
             "_MainTex",
@@ -318,7 +321,8 @@ namespace Thry.ThryEditor
         public enum PropertyType
         {
             Vector,
-            Float
+            Float,
+            RoundedUniform
         }
 
         public class PropertyData
@@ -330,6 +334,11 @@ namespace Thry.ThryEditor
 
             public void ToCode(StringBuilder sb)
             {
+                if (type == PropertyType.RoundedUniform)
+                {
+                    sb.Append("round(").Append(name).Append(')');
+                    return;
+                }
                 if (Config.Instance.enableDeveloperMode)
                 {
                     sb.Append(" /*");
@@ -675,6 +684,21 @@ namespace Thry.ThryEditor
             int index = s.FindPropertyIndex(prop.name);
             if(index < 0) return new string[0];
             return s.GetPropertyAttributes(index);
+        }
+
+        // An animated float can arrive a hair off the keyed value, which exact compares and indexing don't survive
+        private static bool IsEnumSelector(MaterialProperty prop)
+        {
+            if (prop.GetPropertyType() != ShaderPropertyType.Float) return false;
+            foreach (string attribute in GetAttributes(prop))
+            {
+                foreach (string name in EnumDrawerNames)
+                {
+                    if (attribute.StartsWith(name, StringComparison.Ordinal)
+                        && (attribute.Length == name.Length || attribute[name.Length] == '(')) return true;
+                }
+            }
+            return false;
         }
 
         private static bool CopyProperty(Material material, MaterialProperty source, string targetName)
@@ -1197,6 +1221,8 @@ namespace Thry.ThryEditor
             stringBuilder.Append('|').Append((string)Config.Instance.Version);
             // Invalidate shaders generated before explicit texture samplers followed renaming.
             stringBuilder.Append("|texture-sampler-renaming:1");
+            // Invalidate shaders generated before animated enums were rounded.
+            stringBuilder.Append("|animated-enum-rounding:1");
             // Colors bake differently in gamma and linear space
             stringBuilder.Append("|cs:").Append(PlayerSettings.colorSpace.ToString());
 
@@ -1723,6 +1749,7 @@ namespace Thry.ThryEditor
             KeywordsUsedByPragmas.Clear();
 
             List<PropertyData> constantProps = new List<PropertyData>();
+            List<PropertyData> roundedProps = new List<PropertyData>();
             List<RenamingProperty> animatedPropsToRename;
             List<RenamingProperty> animatedPropsToDuplicate;
             CollectRenamedProperties(material, props, animPropertySuffix, out animatedPropsToRename, out animatedPropsToDuplicate);
@@ -1774,6 +1801,13 @@ namespace Thry.ThryEditor
                 if (!string.IsNullOrEmpty(animateTag))
                 {
                     // Renamed properties are collected by CollectRenamedProperties before this loop runs.
+                    if (IsEnumSelector(prop))
+                    {
+                        PropertyData rounded = new PropertyData();
+                        rounded.type = PropertyType.RoundedUniform;
+                        rounded.name = animateTag == "2" && CanRename(prop.name) ? prop.name + "_" + animPropertySuffix : prop.name;
+                        roundedProps.Add(rounded);
+                    }
                     continue;
                 }
 
@@ -1881,6 +1915,9 @@ namespace Thry.ThryEditor
                 optimizerDefines = defines.Select(m => $"\r\n #define {m.name} {m.value}").Aggregate((s1, s2) => s1 + s2);
 
             Dictionary<string,PropertyData> constantPropsDictionary = constantProps.GroupBy(x => x.name).Select(g => g.First()).ToDictionary(x => x.name);
+            // Kept out of constantProps, which the Cull and ColorMask lines read as baked values
+            foreach (PropertyData rounded in roundedProps)
+                constantPropsDictionary[rounded.name] = rounded;
             Macro[] macrosArray = macros.ToArray();
 
             List<GrabPassReplacement> grabPassVariables = new List<GrabPassReplacement>();
@@ -3013,6 +3050,9 @@ namespace Thry.ThryEditor
                     if (constants.ContainsKey(token))
                     {
                         PropertyData constant = constants[token];
+                        bool rounded = constant.type == PropertyType.RoundedUniform;
+                        if (rounded && lineTrimmed.StartsWith("#", StringComparison.Ordinal))
+                            continue;
 
                         int constantIndex;
                         int lastIndex = 0;
@@ -3047,11 +3087,16 @@ namespace Thry.ThryEditor
                                 }
                             }
 
+                            if (rounded && !CanRoundUse(lines[i], constantIndex, constant))
+                                continue;
+
                             // Replace with constant!
                             // This could technically be more efficient by being outside the IndexOf loop
                             StringBuilder sb = new StringBuilder(lines[i].Length * 2);
                             sb.Append(lines[i], 0, constantIndex);
                             constant.ToCode(sb);
+                            // round(_Name) still holds the name, so the search resumes after it
+                            lastIndex = sb.Length;
                             sb.Append(lines[i], constantIndex + constant.name.Length, lines[i].Length - constantIndex - constant.name.Length);
                             lines[i] = sb.ToString();
 
@@ -3093,6 +3138,26 @@ namespace Thry.ThryEditor
                 if (RemoveUnityBranches)
                     lines[i] = lines[i].Replace("UNITY_BRANCH", "").Replace("[branch]", "");
             }
+        }
+
+        // Only reads of a uniform declared float or half are rounded: not one that is already rounded, pasted
+        // into another token or assigned to
+        private static bool CanRoundUse(string line, int index, PropertyData uniform)
+        {
+            if (uniform.lastDeclarationType != "float" && uniform.lastDeclarationType != "half") return false;
+            int end = index + uniform.name.Length;
+            if (index > 0 && line[index - 1] == '#') return false;
+            if (end < line.Length && line[end] == '#') return false;
+            if (index >= 6 && string.CompareOrdinal(line, index - 6, "round(", 0, 6) == 0) return false;
+
+            while (end < line.Length && (line[end] == ' ' || line[end] == '\t')) end++;
+            if (end >= line.Length) return true;
+            char c = line[end];
+            char next = end + 1 < line.Length ? line[end + 1] : ' ';
+            if (c == '=') return next == '=';
+            if (c == '+' || c == '-') return next != '=' && next != c;
+            if (c == '*' || c == '/' || c == '%' || c == '&' || c == '|' || c == '^') return next != '=';
+            return true;
         }
 #endregion
 
