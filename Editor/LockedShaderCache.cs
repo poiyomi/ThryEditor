@@ -20,7 +20,8 @@ namespace Thry.ThryEditor
     /// settings again moves it back instead of regenerating it.
     ///
     /// With Config.useGlobalLockedShaderCache on, every material locks into CacheRoot and shares it
-    /// project-wide. Materials outside Assets and the flattened copies made for an upload always do.
+    /// project-wide. Materials outside Assets, the flattened copies made for an upload, and materials in
+    /// a folder too deep for Windows' path limit always do.
     /// Shaders in CacheRoot are kept after unlocking and trimmed by the garbage collector.
     /// </summary>
     public static class LockedShaderCache
@@ -38,6 +39,7 @@ are using Poiyomi Shaders, this folder is very important!
 
 - Everything in here is generated. Don't hand-edit it, or your changes will be overwritten.
 - By default, locked materials keep their shaders in an OptimizedShaders folder next to them. When you unlock a material, its shader is moved here instead of being deleted, so locking it again with the same settings is instant.
+- A material in a folder whose path is too long for Windows keeps its locked shader in here too.
 - With 'Global Locked Shader Cache' turned on in ThryEditor Settings, every locked material keeps its shader in here instead. DO NOT DELETE THIS FOLDER in that case! Locked materials would lose their shaders and get unlocked.
 - Each subfolder is named after a shader, and each folder inside that is one unique combination of material settings. Materials with identical settings share a single shader on purpose, which allows improved performance on Lock and Unlock.
 - VERSION CONTROL: This folder can be safely ignored via .gitignore while 'Global Locked Shader Cache' is off.
@@ -49,10 +51,15 @@ are using Poiyomi Shaders, this folder is very important!
         /// <summary>The folder a material's locked shaders are written to.</summary>
         public static string GetRoot(Material material)
         {
-            return GetRoot(AssetDatabase.GetAssetPath(material));
+            Shader shader = material.shader;
+            return GetRoot(AssetDatabase.GetAssetPath(material), SanitizeFolderName(shader.name), Path.GetFileName(AssetDatabase.GetAssetPath(shader)));
         }
 
-        public static string GetRoot(string materialPath)
+        /// <summary>
+        /// The folder a material locks into for a shader whose entries are filed under
+        /// <paramref name="shaderFolderName"/> and whose file is <paramref name="shaderFileName"/>.
+        /// </summary>
+        public static string GetRoot(string materialPath, string shaderFolderName, string shaderFileName)
         {
             materialPath = (materialPath ?? string.Empty).Replace('\\', '/');
             if (Config.Instance.useGlobalLockedShaderCache || !materialPath.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase))
@@ -60,7 +67,22 @@ are using Poiyomi Shaders, this folder is very important!
             // Flattened variant copies are deleted after the upload. Their shaders stay cached for the next one.
             if (materialPath.StartsWith(UploadMaterialsFolder + "/", StringComparison.OrdinalIgnoreCase))
                 return CacheRoot;
-            return Path.GetDirectoryName(materialPath).Replace('\\', '/') + "/" + FolderName;
+            string root = Path.GetDirectoryName(materialPath).Replace('\\', '/') + "/" + FolderName;
+            // A folder this deep can't hold the shader on Windows. CacheRoot's path is shorter.
+            if (!FitsPathLimit(root + "/" + shaderFolderName + "/" + new string('0', 32) + "/" + shaderFileName))
+                return CacheRoot;
+            return root;
+        }
+
+        /// <summary>
+        /// False when a file at this path under Assets, or the .meta beside it, would pass the 260
+        /// characters Windows and Unity stop at.
+        /// </summary>
+        internal static bool FitsPathLimit(string assetPath)
+        {
+            if (Application.platform != RuntimePlatform.WindowsEditor) return true;
+            // dataPath ends in the "Assets" that assetPath starts with
+            return Application.dataPath.Length - "Assets".Length + assetPath.Length + ".meta".Length < 260;
         }
 
         /// <summary>
@@ -770,7 +792,9 @@ are using Poiyomi Shaders, this folder is very important!
                 }
 
                 bool entryMoved = false;
-                foreach (IGrouping<string, string> group in pair.Value.GroupBy(p => GetRoot(p), StringComparer.OrdinalIgnoreCase))
+                string shaderFolderName = Path.GetFileName(Path.GetDirectoryName(entry));
+                string shaderFileName = Path.GetFileName(shaderPath);
+                foreach (IGrouping<string, string> group in pair.Value.GroupBy(p => GetRoot(p, shaderFolderName, shaderFileName), StringComparer.OrdinalIgnoreCase))
                 {
                     string root = group.Key;
                     if (root.Equals(CacheRoot, StringComparison.OrdinalIgnoreCase)) continue;
@@ -839,7 +863,7 @@ are using Poiyomi Shaders, this folder is very important!
             {
                 if (unmoved.Contains(left)) continue;
                 EntryInfo leftInfo = ReadEntry(left);
-                if (leftInfo != null && leftInfo.UserGuids.RemoveAll(IsAssetsMaterial) == 0) continue;
+                if (leftInfo != null && leftInfo.UserGuids.RemoveAll(g => MovesBesideMaterial(g, left)) == 0) continue;
                 WriteEntry(left, leftInfo ?? new EntryInfo());
             }
             RemoveEmptyCacheRoot();
@@ -858,16 +882,19 @@ are using Poiyomi Shaders, this folder is very important!
             foreach (string entry in GetAllEntryDirectories())
             {
                 EntryInfo info = ReadEntry(entry);
-                if (info == null || info.UserGuids.Any(IsAssetsMaterial)) return true;
+                if (info == null || info.UserGuids.Any(g => MovesBesideMaterial(g, entry))) return true;
             }
             return false;
         }
 
-        static bool IsAssetsMaterial(string guid)
+        /// <summary>True for a material in Assets whose folder can hold the shader of this CacheRoot entry.</summary>
+        static bool MovesBesideMaterial(string guid, string entry)
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
-            return path.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) && !IsInCache(path)
-                && !path.StartsWith(UploadMaterialsFolder + "/", StringComparison.OrdinalIgnoreCase);
+            if (IsInCache(path)) return false;
+            string shaderFile = Directory.GetFiles(entry, "*.shader").FirstOrDefault();
+            if (shaderFile == null) return false;
+            return !GetRoot(path, Path.GetFileName(Path.GetDirectoryName(entry)), Path.GetFileName(shaderFile)).Equals(CacheRoot, StringComparison.OrdinalIgnoreCase);
         }
 
         static void RemoveEmptyCacheRoot()

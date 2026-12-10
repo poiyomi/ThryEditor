@@ -2111,6 +2111,12 @@ namespace Thry.ThryEditor
             }
             else
             {
+                string tooLong = outputs.Select(o => newShaderDirectory + o.fileName).FirstOrDefault(p => !LockedShaderCache.FitsPathLimit(p));
+                if (tooLong != null)
+                {
+                    ThryLogger.LogErr("Could not lock \"" + material.name + "\". " + tooLong + " is past Windows' 260 character path limit. Move the project to a folder with a shorter path.");
+                    return false;
+                }
                 foreach ((string fileName, string output) in outputs)
                 {
                     (new FileInfo(newShaderDirectory + fileName)).Directory.Create();
