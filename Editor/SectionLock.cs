@@ -1745,7 +1745,6 @@ namespace Thry.ThryEditor
 #endif
         }
 
-        static readonly PropertyInfo s_rawRenderQueue = typeof(Material).GetProperty("rawRenderQueue", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
         static readonly string[] s_tagsKeptAcrossSwap = BuildTagsKeptAcrossSwap();
 
         static string[] BuildTagsKeptAcrossSwap()
@@ -1761,7 +1760,7 @@ namespace Thry.ThryEditor
         // them on a shader this size is slow.
         static void SwapShader(Material material, Shader shader)
         {
-            int rawQueue = s_rawRenderQueue != null ? (int)s_rawRenderQueue.GetValue(material) : material.renderQueue;
+            int rawQueue = MaterialHelper.GetRawRenderQueue(material);
             Dictionary<string, string> ownTags = MaterialHelper.GetOwnOverrideTags(material, s_tagsKeptAcrossSwap);
 
             ShaderOptimizer.DisableApplyMaterialPropertyDrawers();

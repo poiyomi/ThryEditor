@@ -62,6 +62,16 @@ namespace Thry.ThryEditor
             return shaderType + renderType + (doubleSided ? s_fallbackCullTypesValues[1] : s_fallbackCullTypesValues[0]);
         }
 
+        // The shader type of "fallback" with the render type and culling of "source". Either one not being such a combination is left as it is.
+        internal static string WithRenderModeOf(string fallback, string source)
+        {
+            foreach (string renderType in s_fallbackRenderTypesValues)
+                foreach (string cull in s_fallbackCullTypesValues)
+                    if (s_fallbackShaderTypes.Any(s => s + renderType + cull == source && !s.StartsWith("toonstandard", System.StringComparison.Ordinal)))
+                        return WithRenderMode(fallback, renderType, cull == s_fallbackCullTypesValues[1]);
+            return fallback;
+        }
+
         public VRCFallbackProperty(ShaderEditor shaderEditor) : base(shaderEditor, "VRCFallback", "", "Select the shader VRChat should use when your shaders are being hidden.", -1)
         {
             IsAnimatable = false;

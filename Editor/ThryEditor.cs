@@ -918,7 +918,7 @@ namespace Thry
 
             // Park the outgoing shader's rendering preset while its properties are still the live ones. The incoming
             // shader's preset is applied once its properties have been collected, at the end of InitlizeThryUI.
-            RenderingPresets.Park(this, material, oldShader);
+            RenderingPresets.Park(this, material, oldShader, newShader);
             _doApplyRenderingPresetAfterSwap = true;
             
             this.ShaderOptimizerProperty = null;

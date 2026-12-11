@@ -67,6 +67,17 @@ namespace Thry.ThryEditor.Helpers
 #endif
         }
 
+        static readonly System.Reflection.PropertyInfo s_rawRenderQueue = typeof(Material).GetProperty("rawRenderQueue",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+
+        /// <summary>
+        /// The render queue the material stores, -1 when it takes the shader's.
+        /// </summary>
+        public static int GetRawRenderQueue(Material material)
+        {
+            return s_rawRenderQueue != null ? (int)s_rawRenderQueue.GetValue(material) : material.renderQueue;
+        }
+
         /// <summary>
         /// Assigns a new shader to a material without losing the settings Unity resets on a shader swap: the render
         /// queue and the material's own override tags (e.g. the VRC Fallback Shader). Use this instead of setting
