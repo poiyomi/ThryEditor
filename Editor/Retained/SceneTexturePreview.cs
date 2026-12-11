@@ -263,7 +263,8 @@ namespace Thry.ThryEditor
             entry.Preview.SetFloat("_StochasticHexFallOffPower", Number(entry.Source, "_StochasticHexFallOffPower"));
             entry.Preview.SetFloat("_ThryInspectNormal", entry.NormalMap ? 1 : 0);
             entry.Preview.SetFloat("_ThryInspectChannel", entry.Channel);
-            entry.Preview.SetInt("_ThryInspectCull", entry.Source.HasProperty("_Cull") ? entry.Source.GetInt("_Cull") : (int)CullMode.Back);
+            string cull = RenderingPresets.GetStateName(entry.Source.shader, "_Cull");
+            entry.Preview.SetInt("_ThryInspectCull", entry.Source.HasProperty(cull) ? entry.Source.GetInt(cull) : (int)CullMode.Back);
         }
 
         static void BeforeCamera(Camera camera)

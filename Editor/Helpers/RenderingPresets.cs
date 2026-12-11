@@ -26,8 +26,28 @@ namespace Thry.ThryEditor.Helpers
         /// </summary>
         public static readonly List<string> PresetPropertyNames = new List<string>
         {
-            ShaderEditor.PROPERTY_NAME_IN_SHADER_PRESETS, "_GrabMode"
+            ShaderEditor.PROPERTY_NAME_IN_SHADER_PRESETS, "_GrabMode", "_ProjectionType"
         };
+
+        /// <summary>
+        /// Suffixes of the shader families that keep the render state their preset writes in properties of their own
+        /// (_SrcBlendGrab on a grab pass shader). Other packages can add theirs here.
+        /// </summary>
+        public static readonly List<string> OwnStateSuffixes = new List<string> { "Grab", "Projection" };
+
+        /// <summary>
+        /// The name the shader keeps a render state property under: its family's own copy if it has one, the shared
+        /// name otherwise.
+        /// </summary>
+        public static string GetStateName(Shader shader, string name)
+        {
+            if (shader == null || shader.FindPropertyIndex(name) >= 0) return name;
+            foreach (string suffix in OwnStateSuffixes)
+            {
+                if (shader.FindPropertyIndex(name + suffix) >= 0) return name + suffix;
+            }
+            return name;
+        }
 
         /// <summary>
         /// The preset property of the shader the editor currently has collected, or null if it has none.
@@ -47,7 +67,7 @@ namespace Thry.ThryEditor.Helpers
         /// Parks the preset value of the shader that is being swapped away from, so that swapping back to it can
         /// restore the value instead of leaving the user with whatever the detour left behind.
         /// Call this before the new shader is assigned, while the old shader's properties are still the live ones.
-        /// A shader with another preset property (a grab pass's _GrabMode after _Mode) keeps its render state in
+        /// A shader with another preset property (a grab pass's _GrabMode, a projection's _ProjectionType) keeps its render state in
         /// properties of its own, so the detour leaves this shader's untouched. The render queue, render type and
         /// fallback are shared by every shader, and are parked here for ApplyAfterSwap to put back.
         /// </summary>
@@ -240,13 +260,11 @@ namespace Thry.ThryEditor.Helpers
         }
 
         // A blended material falls back to Fade when it blends by source alpha and to Transparent otherwise.
-        // Grab pass shaders keep their blend factors under names of their own.
         static string GetFallbackRenderType(Material material)
         {
             string renderType = material.GetTag("RenderType", false, string.Empty);
-            string suffix = material.shader != null && material.shader.FindPropertyIndex("_SrcBlendGrab") >= 0 ? "Grab" : string.Empty;
-            float source = GetNumber(material, "_SrcBlend" + suffix, (float)BlendMode.One);
-            bool blends = source != (float)BlendMode.One || GetNumber(material, "_DstBlend" + suffix, (float)BlendMode.Zero) != (float)BlendMode.Zero;
+            float source = GetNumber(material, "_SrcBlend", (float)BlendMode.One);
+            bool blends = source != (float)BlendMode.One || GetNumber(material, "_DstBlend", (float)BlendMode.Zero) != (float)BlendMode.Zero;
 
             if (renderType == "Transparent" || (renderType == "TransparentCutout" && blends))
                 return source == (float)BlendMode.SrcAlpha ? "Fade" : "Transparent";
@@ -256,6 +274,7 @@ namespace Thry.ThryEditor.Helpers
         static float GetNumber(Material material, string name, float fallback)
         {
             Shader shader = material.shader;
+            name = GetStateName(shader, name);
             int index = shader == null ? -1 : shader.FindPropertyIndex(name);
             if (index < 0) return fallback;
             return shader.GetPropertyType(index) == ShaderPropertyType.Int ? material.GetInteger(name) : material.GetFloat(name);
