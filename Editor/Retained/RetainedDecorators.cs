@@ -85,58 +85,107 @@ namespace Thry.ThryEditor
             });
         }
 
+        private Button SdfBakeButton(VisualElement root, ShaderProperty property, string textKey, string text)
+        {
+            var bakerType = AppDomain.CurrentDomain.GetAssemblies()
+                .Select(assembly => assembly.GetType("Poi.Raymarching.PoiApplySDFBakerDecorator")).FirstOrDefault(type => type != null);
+            var bake = bakerType?.GetMethod("RunFullBake", BindingFlags.Static | BindingFlags.NonPublic, null,
+                new[] { typeof(Renderer), typeof(Material[]), typeof(string) }, null);
+            bool pending = false;
+            Func<Renderer> renderer = () => Model.Renderers.FirstOrDefault(candidate => candidate != null) ?? Model.Shader.ActiveRenderer;
+            Func<bool> hasMesh = () =>
+            {
+                var candidate = renderer();
+                var skinned = candidate as SkinnedMeshRenderer;
+                if (skinned != null) return skinned.sharedMesh != null;
+                var filter = candidate != null ? candidate.GetComponent<MeshFilter>() : null;
+                return filter != null && filter.sharedMesh != null;
+            };
+            var button = new Button(() =>
+            {
+                if (pending || bake == null || !RetainedMaterialModel.HasValidTargets(Model.Editor) || !hasMesh() || !Model.CanEdit(property)) return;
+                var targetRenderer = renderer();
+                var materials = PresentationTargets(property);
+                pending = true;
+                // The existing baker opens modal panels and pumps the editor.
+                // Start it after UI event dispatch.
+                EditorApplication.delayCall += () =>
+                {
+                    try
+                    {
+                        if (targetRenderer == null || root.panel == null || !RetainedMaterialModel.HasValidTargets(Model.Editor)
+                            || !Model.CanEdit(property) || materials.Any(material => material == null || !PresentationTargets(property).Contains(material))) return;
+                        string path = EditorUtility.SaveFilePanelInProject(RetainedText.Get(Model.Shader, "saveSdfTexture", "Save SDF Texture"),
+                            targetRenderer.name + "_SDF", "asset", RetainedText.Get(Model.Shader, "saveSdfTexture", "Save SDF Texture"));
+                        if (!string.IsNullOrEmpty(path)) bake.Invoke(null, new object[] { targetRenderer, materials, path });
+                    }
+                    catch (TargetInvocationException exception) { Debug.LogException(exception.InnerException ?? exception); }
+                    finally { pending = false; Model.Notify(); }
+                };
+            }) { name = "bake-sdf-bind-data" };
+            Track(button, () =>
+            {
+                bool ready = hasMesh();
+                button.text = RetainedText.Get(Model.Shader, textKey, text);
+                button.tooltip = bake == null ? RetainedText.Get(Model.Shader, "sdfBakerUnavailable", "The SDF baker is unavailable.")
+                    : ready ? RetainedText.Get(Model.Shader, "sdfBakeDescription", "Bake the mesh volume and bind data, then assign the results to the selected materials.")
+                    : RetainedText.Get(Model.Shader, "sdfBakeSelectMesh", "Select a mesh object using this material to bake its volume and bind data.");
+                button.SetEnabled(!pending && bake != null && ready && Model.CanEdit(property));
+            });
+            return button;
+        }
+
+        private Button FitVolumeButton(ShaderProperty property)
+        {
+            string label = RetainedText.Get(Model.Shader, "fitToBounds", "Fit to Bounds");
+            Button fit = null;
+            fit = new Button(() => {
+                if (!RetainedMaterialModel.HasValidTargets(Model.Editor) || !Model.CanEdit(property)) return;
+                var fitter = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("Poi.Raymarching.PoiVolumeFit")).FirstOrDefault(t => t != null)
+                    ?.GetMethod("Fit", new[] { typeof(Material[]), typeof(Renderer[]) });
+                if (fitter == null) return;
+                fit.text = fitter.Invoke(null, new object[] { PresentationTargets(property), Model.Renderers }) as string ?? label;
+                fit.schedule.Execute(() => fit.text = label).StartingIn(4000);
+                Model.Editor.PropertiesChanged(); Model.Notify();
+            }) { name = "fit-volume-" + property.MaterialProperty.name, text = label };
+            return fit;
+        }
+
+        private static VisualElement ActionRow(out VisualElement value)
+        {
+            var row = new VisualElement(); row.AddToClassList("thry-action-row");
+            value = new VisualElement(); value.AddToClassList("thry-property-value"); row.Add(value);
+            return row;
+        }
+
         private void Decorators(VisualElement root,ShaderProperty property,DrawerAttribute[] attributes)
         {
             foreach(var attribute in attributes)
             {
-                if (attribute.Name == "PoiApplySDFBaker")
+                if (attribute.Name == "PoiApplySDFBaker") root.Add(SdfBakeButton(root, property, "bakeSdfBindData", "Bake SDF + Bind Data"));
+                if (attribute.Name == "PoiFitVolume")
                 {
-                    var bakerType = AppDomain.CurrentDomain.GetAssemblies()
-                        .Select(assembly => assembly.GetType("Poi.Raymarching.PoiApplySDFBakerDecorator")).FirstOrDefault(type => type != null);
-                    var bake = bakerType?.GetMethod("RunFullBake", BindingFlags.Static | BindingFlags.NonPublic, null,
-                        new[] { typeof(Renderer), typeof(Material[]), typeof(string) }, null);
-                    bool pending = false;
-                    Func<Renderer> renderer = () => Model.Renderers.FirstOrDefault(candidate => candidate != null) ?? Model.Shader.ActiveRenderer;
-                    Func<bool> hasMesh = () =>
-                    {
-                        var candidate = renderer();
-                        var skinned = candidate as SkinnedMeshRenderer;
-                        if (skinned != null) return skinned.sharedMesh != null;
-                        var filter = candidate != null ? candidate.GetComponent<MeshFilter>() : null;
-                        return filter != null && filter.sharedMesh != null;
-                    };
-                    var button = new Button(() =>
-                    {
-                        if (pending || bake == null || !RetainedMaterialModel.HasValidTargets(Model.Editor) || !hasMesh() || !Model.CanEdit(property)) return;
-                        var targetRenderer = renderer();
-                        var materials = PresentationTargets(property);
-                        pending = true;
-                        // The existing baker opens modal panels and pumps the editor.
-                        // Start it after UI event dispatch.
-                        EditorApplication.delayCall += () =>
-                        {
-                            try
-                            {
-                                if (targetRenderer == null || root.panel == null || !RetainedMaterialModel.HasValidTargets(Model.Editor)
-                                    || !Model.CanEdit(property) || materials.Any(material => material == null || !PresentationTargets(property).Contains(material))) return;
-                                string path = EditorUtility.SaveFilePanelInProject(RetainedText.Get(Model.Shader, "saveSdfTexture", "Save SDF Texture"),
-                                    targetRenderer.name + "_SDF", "asset", RetainedText.Get(Model.Shader, "saveSdfTexture", "Save SDF Texture"));
-                                if (!string.IsNullOrEmpty(path)) bake.Invoke(null, new object[] { targetRenderer, materials, path });
-                            }
-                            catch (TargetInvocationException exception) { Debug.LogException(exception.InnerException ?? exception); }
-                            finally { pending = false; Model.Notify(); }
-                        };
-                    }) { name = "bake-sdf-bind-data" };
-                    Track(button, () =>
-                    {
-                        bool ready = hasMesh();
-                        button.text = RetainedText.Get(Model.Shader, "bakeSdfBindData", "Bake SDF + Bind Data");
-                        button.tooltip = bake == null ? RetainedText.Get(Model.Shader, "sdfBakerUnavailable", "The SDF baker is unavailable.")
-                            : ready ? RetainedText.Get(Model.Shader, "sdfBakeDescription", "Bake the mesh volume and bind data, then assign the results to the selected materials.")
-                            : RetainedText.Get(Model.Shader, "sdfBakeSelectMesh", "Select a mesh object using this material to bake its volume and bind data.");
-                        button.SetEnabled(!pending && bake != null && ready && Model.CanEdit(property));
-                    });
-                    root.Add(button);
+                    VisualElement actions;
+                    root.Add(ActionRow(out actions));
+                    var fit = FitVolumeButton(property);
+                    fit.style.marginLeft = 0; fit.style.marginRight = 0;
+                    actions.Add(fit);
+                }
+                if (attribute.Name == "PoiVolumeSetup")
+                {
+                    var notice = new HelpBox(RetainedText.Get(Model.Shader, "volumeSetupNotice", "Bubbles fill a ball around the mesh's pivot until they know its shape. Fit to Bounds suits simple containers. Bake SDF follows any shape and keeps bubbles in place on skinned meshes."),
+                        HelpBoxMessageType.Info) { name = "helpbox-" + property.MaterialProperty.name };
+                    Func<Material, bool> unset = m => (!m.HasProperty("_VolumeFitSize") || m.GetVector("_VolumeFitSize").w < .5f)
+                        && (!m.HasProperty("_SDFTexture") || m.GetTexture("_SDFTexture") == null);
+                    Track(notice, () => notice.style.display = PresentationTargets(property).Any(unset) ? DisplayStyle.Flex : DisplayStyle.None);
+                    root.Add(notice);
+                    VisualElement actions;
+                    root.Add(ActionRow(out actions));
+                    var buttons = new VisualElement(); buttons.AddToClassList("thry-components"); buttons.AddToClassList("thry-multi-value-controls");
+                    var fit = FitVolumeButton(property);
+                    var bake = SdfBakeButton(root, property, "bakeSdf", "Bake SDF");
+                    fit.style.marginLeft = 0; bake.style.marginRight = 0;
+                    buttons.Add(fit); buttons.Add(bake); actions.Add(buttons);
                 }
                 if (attribute.Name == "sRGBWarning")
                 {
