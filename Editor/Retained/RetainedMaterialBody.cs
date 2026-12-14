@@ -384,10 +384,12 @@ namespace Thry.ThryEditor
                 header.Add(button);
                 if (current.Lit != null) _fields.TrackVisible(button, () => button.EnableInClassList("thry-linked", current.Lit()));
             }
-            var menu = HeaderAction("menu", "Section actions", () => {
+            Button menu = null;
+            menu = HeaderAction("menu", "Section actions", () => {
                 var actions = ShaderHeader.RetainedHeaderMenu(group, Model.Shader.Materials,
                     search => search.AddItem(new GUIContent(RetainedText.Get(Model.Shader, "search_section", "Search in this section")), false, () => _view.SearchSection(group)));
-                _view.ShowLegacyMenu(actions, header);
+                Rect bounds = header.worldBound;
+                _view.ShowLegacyMenu(actions, header, Rect.MinMaxRect(menu.worldBound.xMin, bounds.yMin, bounds.xMax, bounds.yMax));
             }); header.Add(menu);
             var children = new VisualElement(); children.AddToClassList("thry-section-content"); root.Add(children);
             bool built = false;

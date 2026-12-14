@@ -199,11 +199,10 @@ namespace Thry.ThryEditor
             AddToClassList("thry-dropdown-menu"); RetainedWindow.Style(this);
             RemoveFromClassList("thry-window"); RemoveFromClassList("thry-inspector"); RemoveFromClassList("thry-active");
             style.position = Position.Absolute; style.left = style.right = style.top = style.bottom = 0;
-            var local = panelRoot.WorldToLocal(anchor.position);
             float width = Mathf.Min(Mathf.Max(anchor.width, 220), Mathf.Max(0, panelRoot.layout.width - 8));
             _scroll = new ScrollView(); _scroll.AddToClassList("thry-menu-card");
             _scroll.style.position = Position.Absolute;
-            _scroll.style.left = Mathf.Clamp(local.x, 4, Mathf.Max(4, panelRoot.layout.width - width - 4));
+            _scroll.style.left = Left(width);
             _scroll.style.width = width;
             _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _scroll.verticalScrollerVisibility = ScrollerVisibility.Auto;
@@ -315,9 +314,16 @@ namespace Thry.ThryEditor
             if (float.IsNaN(card)) return;
             float width = Mathf.Min(Mathf.Max(Mathf.Max(_anchor.width, 220), Mathf.Ceil(row + card + 4)), Mathf.Max(0, _panelRoot.layout.width - 8));
             if (Mathf.Abs(width - _scroll.layout.width) < 1) return;
-            var local = _panelRoot.WorldToLocal(_anchor.position);
             _scroll.style.width = width;
-            _scroll.style.left = Mathf.Clamp(local.x, 4, Mathf.Max(4, _panelRoot.layout.width - width - 4));
+            _scroll.style.left = Left(width);
+        }
+        // A card too wide to open rightwards from its opener hangs from the opener's right edge instead.
+        float Left(float width)
+        {
+            float x = _panelRoot.WorldToLocal(_anchor.position).x;
+            float limit = Mathf.Max(4, _panelRoot.layout.width - width - 4);
+            if (x > limit && _anchor.width > 0) x += _anchor.width - width;
+            return Mathf.Clamp(x, 4, limit);
         }
         void Track(Vector2 position)
         {
