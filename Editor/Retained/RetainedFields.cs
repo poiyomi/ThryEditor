@@ -215,6 +215,7 @@ namespace Thry.ThryEditor
             if (enumeration != null)
             {
                 Enumeration(input, property, enumeration, !inline, chip);
+                if (property.Options.button_help != null) EnumHelp(input, property, property.Options.button_help);
                 if (input.Q(className: "thry-theme-chip") != null) root.AddToClassList("thry-theme-chip-host");
                 if (input.Q(className: "thry-channel-chip") != null) root.AddToClassList("thry-channel-chip-host");
                 return root;
@@ -648,6 +649,29 @@ namespace Thry.ThryEditor
             });
             field.RegisterValueChangedCallback(e => { int index = Array.IndexOf(names, e.newValue); if(index >= 0) Model.Number(property, values[index]); }); parent.Add(field);
             if (chip && values.Length == 13 && property.MaterialProperty.name.EndsWith("ThemeIndex", StringComparison.Ordinal)) ThemeChip(field, property);
+        }
+        private void EnumHelp(VisualElement input, ShaderProperty property, ButtonData data)
+        {
+            DefineableAction Resolve()
+            {
+                var p = property.MaterialProperty;
+                var choice = p.hasMixedValue ? null : data.values?.FirstOrDefault(v => v.value == p.GetNumber());
+                if (choice == null) return data.action;
+                var type = data.action == null || data.action.type == DefineableActionType.NONE ? DefineableActionType.URL : data.action.type;
+                return new DefineableAction { type = type, data = choice.data };
+            }
+            var help = RetainedMaterialBody.HeaderAction("help", data.hover, () => Resolve()?.Perform(Model.Shader.Materials));
+            help.AddToClassList("thry-enum-help");
+            var box = input.Q(className: BasePopupField<string, string>.inputUssClassName) ?? input.Q(className: "thry-enum-buttons")?.Q<Button>();
+            box?.RegisterCallback<GeometryChangedEvent>(e => { help.style.width = e.newRect.height; help.style.height = e.newRect.height; });
+            input.AddToClassList("thry-with-enum-help");
+            input.Add(help);
+            TrackVisible(help, () =>
+            {
+                var action = Resolve();
+                bool shown = action != null && action.type != DefineableActionType.NONE && !string.IsNullOrEmpty(action.data) && (data.condition_show == null || data.condition_show.Test());
+                help.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            }, input);
         }
         // A mask channel beside another control: the picked channel's letter in its color, opening the channel list.
         // A choice that reads no channel is drawn instead: a dot for White, a cross for any other.

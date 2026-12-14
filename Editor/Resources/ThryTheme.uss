@@ -1325,6 +1325,27 @@
     margin-left: var(--thry-space-4);
 }
 
+.thry-with-enum-help {
+    flex-direction: row;
+    align-items: center;
+}
+
+.thry-with-enum-help > .unity-base-field {
+    flex-grow: 1;
+}
+
+.thry-inspector .thry-header-action.thry-enum-help {
+    --thry-button-background: var(--thry-dropdown-background);
+    --thry-button-hover-background: var(--thry-dropdown-hover-background);
+    --thry-button-disabled-background: var(--thry-disabled-background);
+    min-height: 0;
+    max-height: none;
+    min-width: 0;
+    margin: 0 var(--thry-border-width) 0 var(--thry-space-2);
+    border-width: var(--thry-border-width);
+    border-radius: var(--thry-radius-control);
+}
+
 .thry-ramp {
     background-color: var(--thry-input-background);
     border-radius: var(--thry-radius-panel-small);

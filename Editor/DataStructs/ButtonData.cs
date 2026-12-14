@@ -8,6 +8,13 @@ namespace Thry.ThryEditor
         public string hover = "";
         public bool center_position = false;
         public DefineableCondition condition_show = DefineableCondition.None;
+        public ButtonValueData[] values;
+    }
+    
+    public class ButtonValueData
+    {
+        public float value;
+        public string data;
     }
 
 }
