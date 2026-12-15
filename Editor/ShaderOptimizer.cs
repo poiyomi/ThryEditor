@@ -822,7 +822,12 @@ namespace Thry.ThryEditor
                 if (unlocked.Count > 0)
                 {
                     try { BeforeLock(unlocked); }
-                    catch (Exception e) { Debug.LogException(e); }
+                    catch (Exception e)
+                    {
+                        // A failed prerequisite can leave later BeforeLock handlers uncalled.
+                        Debug.LogException(e);
+                        return false;
+                    }
                 }
             }
 
@@ -846,6 +851,7 @@ namespace Thry.ThryEditor
             try
             {
                 bool isLocking = lockState == 1;
+                bool succeeded = true;
 
                 // A section-locked material looks unlocked, but its shader only exists in memory. The full lock
                 // has to start from the original shader.
@@ -857,7 +863,10 @@ namespace Thry.ThryEditor
                     string[] skippedVariants = materials.Where(m => m != null && m.isVariant && !m.IsLocked() && !m.shader.IsBroken() && IsShaderUsingThryOptimizer(m.shader))
                         .Distinct().Select(m => m.name).ToArray();
                     if (skippedVariants.Length > 0)
+                    {
+                        succeeded = false;
                         ThryLogger.LogErr($"Material variants can't be locked, so these were skipped: {string.Join(", ", skippedVariants)}. Clear their Parent to lock them.");
+                    }
                 }
 
                 // Get cleaned material list
@@ -882,7 +891,7 @@ namespace Thry.ThryEditor
                 if (isLocking)
                     foreach (Material m in materialsToChangeLock) TextureKeywords.Sync(m);
 
-                float i = 0;
+                int i = 0;
                 float length = materialsToChangeLock.Length;
 
                 //show popup dialog if defined
@@ -909,7 +918,11 @@ namespace Thry.ThryEditor
                     {
                         if (allowCancel)
                         {
-                            if (EditorUtility.DisplayCancelableProgressBar(isLocking ? "Locking Materials" : "Unlocking Materials", m.name, i / length)) break;
+                            if (EditorUtility.DisplayCancelableProgressBar(isLocking ? "Locking Materials" : "Unlocking Materials", m.name, i / length))
+                            {
+                                succeeded = false;
+                                break;
+                            }
                         }
                         else
                         {
@@ -972,20 +985,16 @@ namespace Thry.ThryEditor
                                     throw new InvalidOperationException($"The locked shader for \"{m.name}\" could not be generated.");
                                 s_lockedShaderNamesThisBatch.Add(lockedShaderName);
                             }
-                            // Track this material against the shader it shares. Unlike the old in-batch
-                            // list this has to survive the session, since materials sharing a shader are
-                            // often locked at different times.
-                            string materialGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(m));
-                            LockedShaderCache.RegisterUser(entryDirectory, materialGuid);
-                            m.SetOverrideTag(TAG_ALL_MATERIALS_GUIDS_USING_THIS_LOCKED_SHADER, LockedShaderCache.GetUserTag(entryDirectory));
-                            // The materials already sharing this shader now have a tag that omits this
-                            // one. Rewriting them all here would be quadratic over a batch, so note the
-                            // entry and reconcile every sibling once the batch is done.
-                            s_cacheEntriesTouchedThisBatch.Add(entryDirectory);
                         }
                         else if (!isLocking)
                         {
-                            if (Unlock(m, shaderOptimizerProp) == UnlockSuccess.success) ThryLogger.LogDetail($"Successfully unlocked material \"{m.name}\".");
+                            var result = Unlock(m, shaderOptimizerProp);
+                            if (result == UnlockSuccess.success) ThryLogger.LogDetail($"Successfully unlocked material \"{m.name}\".");
+                            else
+                            {
+                                succeeded = false;
+                                ThryLogger.LogErr($"Could not unlock {m.name} ({result}).");
+                            }
                         }
                     }
                     catch (Exception e)
@@ -1035,15 +1044,8 @@ namespace Thry.ThryEditor
                 if (isLocking)
                 {
                     AssetDatabase.Refresh();
-                    //Apply new shaders
-                    foreach (Material m in materialsToChangeLock)
-                    {
-                        if (ShaderOptimizer.LockApplyShader(m))
-                        {
-                            m.SetNumber(GetOptimizerPropertyName(m.shader), 1);
-                            if (!s_materialsToVerifyLock.Contains(m)) s_materialsToVerifyLock.Add(m);
-                        }
-                    }
+                    // Apply only the processed prefix when the user cancelled.
+                    succeeded &= ApplyPreparedLocks(materialsToChangeLock.Take(i));
                     if (s_materialsToVerifyLock.Count > 0)
                     {
                         EditorApplication.update -= VerifyLockedShaders;
@@ -1089,7 +1091,7 @@ namespace Thry.ThryEditor
                     EditorApplication.update += QueueInspectorRebuild;
                 }
 
-                return true;
+                return succeeded;
             }
             finally
             {
@@ -2169,9 +2171,33 @@ namespace Thry.ThryEditor
             return LockApplyShader(applyStruct);
         }
 
+        static bool ApplyPreparedLocks(IEnumerable<Material> materials)
+        {
+            bool succeeded = true;
+            foreach (Material m in materials)
+            {
+                if (!LockApplyShader(m))
+                {
+                    ThryLogger.LogErr($"Could not apply the locked shader to {m.name}.");
+                    succeeded = false;
+                    continue;
+                }
+                m.SetNumber(GetOptimizerPropertyName(m.shader), 1);
+                if (!s_materialsToVerifyLock.Contains(m)) s_materialsToVerifyLock.Add(m);
+            }
+            return succeeded;
+        }
+
         private static bool LockApplyShader(Material material)
         {
-            return s_applyStructsLater.TryGetValue(material, out var applyStruct) && LockApplyShader(applyStruct);
+            if (!s_applyStructsLater.TryGetValue(material, out var apply) || !LockApplyShader(apply)) return false;
+
+            // A failed import must not register a user or stamp the unlocked material.
+            string entryDirectory = Path.GetDirectoryName(apply.newShaderPath).Replace('\\', '/');
+            LockedShaderCache.RegisterUser(entryDirectory, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(material)));
+            material.SetOverrideTag(TAG_ALL_MATERIALS_GUIDS_USING_THIS_LOCKED_SHADER, LockedShaderCache.GetUserTag(entryDirectory));
+            s_cacheEntriesTouchedThisBatch.Add(entryDirectory);
+            return true;
         }
 
         // The shader's own name carries the settings hash, so it is masked out
@@ -2298,40 +2324,7 @@ namespace Thry.ThryEditor
             int renderQueue = material.renderQueue;
             Dictionary<string, string> preservedTags = MaterialHelper.GetOwnOverrideTags(material, MaterialHelper.TagsPreservedAcrossShaderSwap);
 
-            // Strip removed textures
-            SerializedObject serializedObject = new SerializedObject(material);
-            SerializedProperty serializedTexProperties = serializedObject.FindProperty("m_SavedProperties.m_TexEnvs");
-            List<(string tag,string guid)> savedTextures = new List<(string,string)>();
-            for(int i=0;i<serializedTexProperties.arraySize;i++)
-            {
-                SerializedProperty prop = serializedTexProperties.GetArrayElementAtIndex(i);
-                string propName = prop.FindPropertyRelative("first").stringValue;
-                Object propTex = prop.FindPropertyRelative("second.m_Texture").objectReferenceValue;
-                bool doStrip = applyStruct.stripTextures.Contains(propName) && propTex != null;
-                // Drop orphaned serialized textures whose properties in the still-unlocked shader
-                // doesn't declare (most likely left behind from a shader swap). Drop it outright
-                // and do not save it for restore on unlock, since it doesn't belong to the shader
-                // at all.
-                bool isOrphan = REMOVE_ORPHANED_TEXTURES && !string.IsNullOrEmpty(propName) && !propName.StartsWith("unity_", StringComparison.Ordinal) && !material.HasProperty(propName);
-                // A slot without a texture still carries its tiling and offset. Those are baked into the
-                // locked shader, but nothing saves them for unlock, so the entry has to stay.
-                if (doStrip || isOrphan)
-                {
-                    if(doStrip)
-                    {
-                        savedTextures.Add(("_stripped_tex_" + propName, TextureReference(material.GetTexture(propName))));
-                        Vector2 scale = prop.FindPropertyRelative("second.m_Scale").vector2Value;
-                        Vector2 offset = prop.FindPropertyRelative("second.m_Offset").vector2Value;
-                        savedTextures.Add(("_stripped_st_" + propName, FormatTextureST(new Vector4(scale.x, scale.y, offset.x, offset.y))));
-                    }
-                    serializedTexProperties.DeleteArrayElementAtIndex(i);
-                    i -= 1;
-                }
-            }
-            serializedObject.ApplyModifiedPropertiesWithoutUndo();
-
-            foreach ((string tag, string guid) in savedTextures)
-                material.SetOverrideTag(tag, guid);
+            StripTextureSlots(material, applyStruct.stripTextures);
 
             // Actually switch the shader
             // The locked shader's properties are the original's, so it can reuse their drawer handlers instead of
@@ -2387,6 +2380,75 @@ namespace Thry.ThryEditor
                 if (importer == null) return;
                 Texture texture = importer.GetNonModifiableTexture(name);
                 if (texture != null) material.SetTexture(name, texture);
+            }
+        }
+
+        // A missing property can belong to a temporarily disabled module. Keep the
+        // assignment as strings so the locked material has no texture dependency.
+        static void StripTextureSlots(Material material, List<string> stripped)
+        {
+            using var serialized = new SerializedObject(material);
+            var slots = serialized.FindProperty("m_SavedProperties.m_TexEnvs");
+            var saved = new List<(string name, string reference, string transform)>();
+            for (int i = slots.arraySize - 1; i >= 0; i--)
+            {
+                var slot = slots.GetArrayElementAtIndex(i);
+                string name = slot.FindPropertyRelative("first").stringValue;
+                var texture = slot.FindPropertyRelative("second.m_Texture").objectReferenceValue as Texture;
+                bool missing = REMOVE_ORPHANED_TEXTURES && !string.IsNullOrEmpty(name)
+                    && !name.StartsWith("unity_", StringComparison.Ordinal) && !material.HasProperty(name);
+                if (!missing && (texture == null || !stripped.Contains(name))) continue;
+
+                Vector2 scale = slot.FindPropertyRelative("second.m_Scale").vector2Value;
+                Vector2 offset = slot.FindPropertyRelative("second.m_Offset").vector2Value;
+                if (texture != null || scale != Vector2.one || offset != Vector2.zero)
+                    saved.Add((name, TextureReference(texture), FormatTextureST(new Vector4(scale.x, scale.y, offset.x, offset.y))));
+                slots.DeleteArrayElementAtIndex(i);
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            foreach (var (name, reference, transform) in saved)
+            {
+                material.SetOverrideTag("_stripped_tex_" + name, reference);
+                material.SetOverrideTag("_stripped_st_" + name, transform);
+            }
+        }
+
+        // Restore undeclared slots into the same saved-property list a shader
+        // swap leaves behind. SetTexture alone cannot write these properties.
+        static void RestoreMissingTextureSlots(Material material)
+        {
+            const string prefix = "_stripped_st_";
+            using var serialized = new SerializedObject(material);
+            var tags = serialized.FindProperty("stringTagMap");
+            var slots = serialized.FindProperty("m_SavedProperties.m_TexEnvs");
+            var restored = new List<string>();
+            for (int i = 0; tags != null && i < tags.arraySize; i++)
+            {
+                string tag = tags.GetArrayElementAtIndex(i).displayName;
+                if (!tag.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                string name = tag.Substring(prefix.Length);
+                if (material.HasProperty(name) || !TryParseTextureST(material.GetTag(tag, false, ""), out var st)) continue;
+                string reference = material.GetTag("_stripped_tex_" + name, false, "");
+                Texture texture = string.IsNullOrEmpty(reference) ? null : LoadTextureReference(reference);
+                if (texture == null && !string.IsNullOrEmpty(reference)) continue;
+                restored.Add(name);
+                // Respect a more recent assignment made while the material was locked.
+                bool exists = false;
+                for (int j = 0; j < slots.arraySize; j++)
+                    if (slots.GetArrayElementAtIndex(j).FindPropertyRelative("first").stringValue == name) { exists = true; break; }
+                if (exists) continue;
+                int index = slots.arraySize++;
+                var slot = slots.GetArrayElementAtIndex(index);
+                slot.FindPropertyRelative("first").stringValue = name;
+                slot.FindPropertyRelative("second.m_Texture").objectReferenceValue = texture;
+                slot.FindPropertyRelative("second.m_Scale").vector2Value = new Vector2(st.x, st.y);
+                slot.FindPropertyRelative("second.m_Offset").vector2Value = new Vector2(st.z, st.w);
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            foreach (string name in restored)
+            {
+                material.SetOverrideTag("_stripped_tex_" + name, "");
+                material.SetOverrideTag(prefix + name, "");
             }
         }
 
@@ -3324,6 +3386,7 @@ namespace Thry.ThryEditor
                     }
                 }
             }
+            RestoreMissingTextureSlots(material);
 
             // Restore values from renamed properties
             foreach (MaterialProperty prop in renamedProperties)
@@ -3675,6 +3738,9 @@ namespace Thry.ThryEditor
         {
             // Holds the flattened variant copies the SDK's prefab save would otherwise drop
             const string TempFolder = LockedShaderCache.UploadMaterialsFolder;
+            static readonly List<(string folder, string folderGuid, string path, string guid)> uploadCopies =
+                new List<(string, string, string, string)>();
+            static string createdRootGuid;
             const string MeshStrippingDisabledKey = "MeshStrippingDisabledForUpload";
 
             public int callbackOrder => 100;
@@ -3682,13 +3748,23 @@ namespace Thry.ThryEditor
             public bool OnPreprocessAvatar(GameObject avatarGameObject)
             {
                 if (Application.isPlaying) return true;
-                AnimatedPropertyCheck.LogUnmarked(avatarGameObject);
-                FlattenVariants(avatarGameObject);
-                List<Material> materials = GetAvatarMaterials(avatarGameObject);
-                if (SetLockedForAllMaterialsInternal(materials, 1, showProgressbar: true, showDialog: PersistentData.Get<bool>("ShowLockInDialog", true), allowCancel: false) == false) return false;
-                DisableMeshStripping();
-                //returning true all the time, because build process cant be stopped it seems
-                return true;
+                CleanupUploadCopies(); // A failed SDK build can skip postprocessing.
+                bool ready = false;
+                try
+                {
+                    AnimatedPropertyCheck.LogUnmarked(avatarGameObject);
+                    if (!FlattenVariants(avatarGameObject)) return false;
+                    var materials = GetAvatarMaterials(avatarGameObject);
+                    if (!SetLockedForAllMaterialsInternal(materials, 1, showProgressbar: true,
+                        showDialog: PersistentData.Get<bool>("ShowLockInDialog", true), allowCancel: false)) return false;
+                    DisableMeshStripping();
+                    ready = true;
+                    return true;
+                }
+                finally
+                {
+                    if (!ready) CleanupUploadCopies();
+                }
             }
 
             internal static List<Material> GetAvatarMaterials(GameObject avatarGameObject)
@@ -3720,19 +3796,39 @@ namespace Thry.ThryEditor
             public void OnPostprocessAvatar()
             {
                 RestoreMeshStripping();
-                if (!AssetDatabase.IsValidFolder(TempFolder)) return;
-                // The copies locked into the central cache. Their shaders stay there for the next upload.
-                foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { TempFolder }))
+                CleanupUploadCopies();
+            }
+
+            static void DeleteEmptyUploadFolder(string folder, string guid)
+            {
+                if (!string.IsNullOrEmpty(guid) && AssetDatabase.AssetPathToGUID(folder) == guid
+                    && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+                    LockedShaderCache.DeleteCollected(folder);
+            }
+
+            static void CleanupUploadCopies()
+            {
+                if (uploadCopies.Count == 0 && string.IsNullOrEmpty(createdRootGuid)) return;
+                foreach (var (folder, folderGuid, path, guid) in uploadCopies)
                 {
-                    Material copy = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
-                    string shaderPath = copy != null && copy.shader != null ? AssetDatabase.GetAssetPath(copy.shader) : null;
-                    if (!LockedShaderCache.IsInCache(shaderPath)) continue;
-                    string entryDirectory = Path.GetDirectoryName(shaderPath).Replace('\\', '/');
-                    LockedShaderCache.DeregisterUser(entryDirectory, guid);
-                    s_cacheEntriesTouchedThisBatch.Add(entryDirectory);
+                    // Leave renamed, replaced and unrelated files alone.
+                    if (!string.IsNullOrEmpty(guid) && AssetDatabase.AssetPathToGUID(path) == guid)
+                    {
+                        Material copy = AssetDatabase.LoadAssetAtPath<Material>(path);
+                        string shaderPath = copy != null && copy.shader != null ? AssetDatabase.GetAssetPath(copy.shader) : null;
+                        if (LockedShaderCache.DeleteCollected(path) && LockedShaderCache.IsInCache(shaderPath))
+                        {
+                            string entryDirectory = Path.GetDirectoryName(shaderPath).Replace('\\', '/');
+                            LockedShaderCache.DeregisterUser(entryDirectory, guid);
+                            s_cacheEntriesTouchedThisBatch.Add(entryDirectory);
+                        }
+                    }
+                    DeleteEmptyUploadFolder(folder, folderGuid);
                 }
+                uploadCopies.Clear();
                 ReconcileSharedShaderTags();
-                LockedShaderCache.DeleteCollected(TempFolder);
+                DeleteEmptyUploadFolder(TempFolder, createdRootGuid);
+                createdRootGuid = null;
             }
 
             // Unity would strip mesh channels that only animated material swaps read. The SDK skips postprocess
@@ -3754,25 +3850,51 @@ namespace Thry.ThryEditor
             }
 
             // Variants can't be locked, so the avatar clone gets flattened copies and the project keeps its variants
-            static void FlattenVariants(GameObject avatarGameObject)
+            static Material CreateUploadCopy(Material source)
+            {
+                if (!AssetDatabase.IsValidFolder(TempFolder))
+                {
+                    createdRootGuid = AssetDatabase.CreateFolder("Assets", TempFolder.Substring("Assets/".Length));
+                    if (AssetDatabase.GUIDToAssetPath(createdRootGuid) != TempFolder)
+                        throw new IOException("Could not create the temporary material folder.");
+                }
+                // A separate folder preserves the variant's name and animation suffix.
+                string folderGuid = AssetDatabase.CreateFolder(TempFolder, uploadCopies.Count.ToString());
+                string folder = AssetDatabase.GUIDToAssetPath(folderGuid);
+                if (string.IsNullOrEmpty(folder)) throw new IOException("Could not create a temporary variant folder.");
+                string path = folder + "/" + source.name + ".mat";
+                Material copy = Object.Instantiate(source);
+                try
+                {
+                    if (source.name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                        throw new IOException("Invalid material file name: " + source.name);
+                    AssetDatabase.CreateAsset(copy, path);
+                    if (AssetDatabase.GetAssetPath(copy) != path || !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(copy, out string guid, out long _))
+                        throw new IOException("Could not create " + path);
+                    uploadCopies.Add((folder, folderGuid, path, guid));
+                    copy.parent = null;
+                    return copy;
+                }
+                catch
+                {
+                    if (copy != null && !EditorUtility.IsPersistent(copy)) Object.DestroyImmediate(copy);
+                    DeleteEmptyUploadFolder(folder, folderGuid);
+                    throw;
+                }
+            }
+
+            static bool FlattenVariants(GameObject avatarGameObject)
             {
                 Renderer[] renderers = avatarGameObject.GetComponentsInChildren<Renderer>(true);
                 Dictionary<Material, Material> copies = new Dictionary<Material, Material>();
                 List<Material> baked = new List<Material>();
-                int folders = 0;
                 foreach (Material m in renderers.SelectMany(r => r.sharedMaterials).Distinct())
                 {
                     if (m == null || !m.isVariant || m.shader.IsBroken() || !IsShaderUsingThryOptimizer(m.shader)) continue;
-                    if (!AssetDatabase.IsValidFolder(TempFolder)) AssetDatabase.CreateFolder("Assets", TempFolder.Substring("Assets/".Length));
-                    // One folder per copy, so the file name, and with it the rename suffix, stays the variant's name
-                    string folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder(TempFolder, (folders++).ToString()));
-                    Material copy = Object.Instantiate(m);
-                    AssetDatabase.CreateAsset(copy, folder + "/" + m.name + ".mat");
-                    copy.parent = null;
-                    copies.Add(m, copy);
+                    copies.Add(m, CreateUploadCopy(m));
                     if (m.IsLocked()) baked.Add(m);
                 }
-                UnlockBakedCopies(copies, baked);
+                if (!UnlockBakedCopies(copies, baked)) return false;
 
                 foreach (Renderer renderer in renderers)
                 {
@@ -3786,30 +3908,33 @@ namespace Thry.ThryEditor
                     }
                     if (changed) renderer.sharedMaterials = sharedMaterials;
                 }
+                return true;
             }
 
             // A variant of a locked material carries the parent's shader, with the parent's values baked in. Its
             // copy goes back to the original shader so the lock that follows bakes the variant's own values. A copy
             // that would bake to the parent's shader anyway is dropped: that variant already looks right.
-            static void UnlockBakedCopies(Dictionary<Material, Material> copies, List<Material> baked)
+            static bool UnlockBakedCopies(Dictionary<Material, Material> copies, List<Material> baked)
             {
                 foreach (Material m in baked) CopyLockTags(m, copies[m]);
                 // Without a saved original shader the unlock would stop on a dialog
-                foreach (Material m in baked.Where(m => GetOriginalShader(copies[m], false).IsBroken()).ToList())
+                foreach (Material m in baked)
                 {
-                    copies.Remove(m);
-                    baked.Remove(m);
+                    if (!GetOriginalShader(copies[m], false).IsBroken()) continue;
+                    ThryLogger.LogErr($"Cannot prepare variant {m.name} because its original shader is missing.");
+                    return false;
                 }
-                if (baked.Count == 0) return;
-
-                SetLockedForAllMaterialsInternal(baked.Select(m => copies[m]).ToList(), 0);
+                if (baked.Count == 0) return true;
+                if (!SetLockedForAllMaterialsInternal(baked.Select(m => copies[m]).ToList(), 0)) return false;
                 foreach (Material m in baked)
                 {
                     Material copy = copies[m];
                     string parentHash = Path.GetFileName(Path.GetDirectoryName(AssetDatabase.GetAssetPath(m.shader)));
-                    if (copy.IsLocked() || MaterialToShaderPropertyHash(copy, MaterialEditor.GetMaterialProperties(new Object[] { copy })) == parentHash)
+                    if (copy.IsLocked()) return false;
+                    if (MaterialToShaderPropertyHash(copy, MaterialEditor.GetMaterialProperties(new Object[] { copy })) == parentHash)
                         copies.Remove(m);
                 }
+                return true;
             }
 
             // A variant does not see its parent's override tags, and those hold the lock's state: the original
@@ -3876,7 +4001,7 @@ namespace Thry.ThryEditor
                         materials.AddRange(global::Thry.ThryEditor.TexturePacker.PackedTextureBuildPreparation.CollectMaterials(roots));
                         if (RenderSettings.skybox != null) materials.Add(RenderSettings.skybox);
                     }
-                    SetLockedForAllMaterialsInternal(materials, 1, showProgressbar: true, showDialog: PersistentData.Get<bool>("ShowLockInDialog", true), allowCancel: false);
+                    return SetLockedForAllMaterialsInternal(materials, 1, showProgressbar: true, showDialog: PersistentData.Get<bool>("ShowLockInDialog", true), allowCancel: false);
                 }
                 return true;
             }
