@@ -18,8 +18,10 @@ namespace Thry.ThryEditor.TexturePacker
             {
                 string pixels = Convert.ToBase64String(hash.ComputeHash(texture.EncodeToPNG()));
                 var output = config.FileOutput;
+                var (maxSize, first) = PackedTextureExport.SourceSettings(texture, config);
+                string source = first == null ? "default" : $"{first.mipmapEnabled}|{first.wrapMode}|{first.textureCompression}";
                 return pixels + "|" + output.ColorSpace + "|" + output.FilterMode + "|" + output.AlphaIsTransparency
-                    + "|" + Config.Instance.inlinePackerChrunchCompression;
+                    + "|" + Config.Instance.inlinePackerChrunchCompression + "|" + maxSize + "|" + source;
             }
         }
         internal static Texture Find(string key, string directory)

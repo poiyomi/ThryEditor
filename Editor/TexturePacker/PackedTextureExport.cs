@@ -8,6 +8,23 @@ namespace Thry.ThryEditor.TexturePacker
 {
     internal static class PackedTextureExport
     {
+        // The build cache and the importer must agree on every source-dependent setting.
+        internal static (int maxSize, TextureImporter first) SourceSettings(Texture2D texture, TexturePackerConfig config)
+        {
+            int size = Mathf.Max(texture.width, texture.height), used = 0;
+            TextureImporter first = null;
+            foreach (PackerSource source in config.Sources)
+            {
+                if (source.InputType != InputType.Texture || source.Texture == null) continue;
+                if (!(AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(source.Texture)) is TextureImporter sourceImporter)) continue;
+                used = Mathf.Max(used, Mathf.Max(source.Texture.width, source.Texture.height));
+                if (first == null) first = sourceImporter;
+            }
+            // Keep full source pixels on disk, but respect reduced import sizes.
+            if (used > 0 && !config.FileOutput.CustomResolution) size = Mathf.Min(size, used);
+            return (Mathf.Clamp(Mathf.NextPowerOfTwo(size), 32, 16384), first);
+        }
+
         internal static Texture Save(Texture2D texture, string path, TexturePackerConfig config,
             Func<Texture2D, string, Texture> writer = null)
         {
@@ -21,20 +38,8 @@ namespace Thry.ThryEditor.TexturePacker
                 importer.sRGBTexture = config.FileOutput.ColorSpace == ColorSpace.Gamma;
                 importer.filterMode = config.FileOutput.FilterMode;
                 importer.alphaIsTransparency = config.FileOutput.AlphaIsTransparency;
-                // The file keeps the sources' full resolution. Max Size follows the size the sources are used at, so
-                // sources imported smaller than their files don't come out larger once merged.
-                int size = Mathf.Max(texture.width, texture.height), used = 0;
-                TextureImporter first = null;
-                foreach (PackerSource source in config.Sources)
-                {
-                    if (source.InputType != InputType.Texture || source.Texture == null) continue;
-                    if (!(AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(source.Texture)) is TextureImporter sourceImporter)) continue;
-                    used = Mathf.Max(used, Mathf.Max(source.Texture.width, source.Texture.height));
-                    if (first == null) first = sourceImporter;
-                }
-                if (used > 0 && !config.FileOutput.CustomResolution) size = Mathf.Min(size, used);
-                importer.maxTextureSize = Mathf.Clamp(Mathf.NextPowerOfTwo(size), 32, 16384);
-                // The first source also decides mipmaps, wrapping and compression, as it does color space and filtering
+                var (maxSize, first) = SourceSettings(texture, config);
+                importer.maxTextureSize = maxSize;
                 if (first != null)
                 {
                     importer.mipmapEnabled = first.mipmapEnabled;
