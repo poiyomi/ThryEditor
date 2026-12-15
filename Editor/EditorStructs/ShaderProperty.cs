@@ -416,6 +416,7 @@ namespace Thry.ThryEditor
         }
 
         private ShaderProperty _retainedProjectionSource;
+        internal bool IsRetainedProjection => _retainedProjectionSource != null;
         private Material[] _retainedProjectionOwners;
         private Shader[] _retainedProjectionShaders;
         private int[] _retainedProjectionVersions;

@@ -66,7 +66,7 @@ namespace Thry.ThryEditor
             var actions = Row(); actions.AddToClassList("pathing-actions");
             var presets = new Button { name = "pathing-presets", text = "Channel Preset", tooltip = "Apply a motion recipe to the selected path. Keeps its color, masks and AudioLink settings." };
             presets.clicked += () => ShowPresets(presets); actions.Add(presets); var copy = new Button { name = "pathing-copy", text = "Copy Channel", tooltip = "Copy the selected path's shape and timing to another path. Keeps destination color and masks." }; copy.clicked += () => ShowCopy(copy); actions.Add(copy);
-            fields.Track(actions, () => { bool editable = MotionEditable(selected); presets.SetEnabled(editable); copy.SetEnabled(editable); });
+            fields.TrackVisible(actions, () => { bool editable = MotionEditable(selected); presets.SetEnabled(editable); copy.SetEnabled(editable); });
             visual.Add(actions);
             BuildRanges();
             var output = Fold("Output & Blending", false); visual.Add(output); AddField(output, "_PathSurfaceBlendMode"); AddField(output, "_PathOverlapMode"); AddField(output, "_PathAntialiasing"); AddField(output, "_PathingOverrideAlpha");
@@ -74,7 +74,7 @@ namespace Thry.ThryEditor
             // Keep the complete existing controls and their menus for complex mask/audio workflows.
             var handled = new HashSet<string> { "s_start_PathGlobalMasks", "s_start_PathAudioLink" };
             foreach (var child in group.Children.Where(c => handled.Contains(c.MaterialProperty?.name))) addOriginal(visual, child);
-            fields.Track(this, Synchronize);
+            fields.TrackVisible(this, Synchronize);
             // UI scheduler is detached with the element; never subscribe to a global editor tick.
             previewSchedule = schedule.Execute(() => {
                 UpdatePreviewActivity();
@@ -84,7 +84,8 @@ namespace Thry.ThryEditor
                 {
                     previewTime += (float)Math.Min(.1, Math.Max(0, now - previous));
                     scrub.SetValueWithoutNotify(Mathf.Repeat(previewTime, 10) / 10);
-                    foreach (var strip in strips) strip.MarkDirtyRepaint();
+                    foreach (var strip in strips)
+                        if (strip.parent.style.display != DisplayStyle.None) strip.MarkDirtyRepaint();
                 }
                 previous = now;
             }).Every(16);
@@ -125,12 +126,7 @@ namespace Thry.ThryEditor
         {
             if (previewSchedule == null) return;
             var preview = previewContent;
-            bool active = panel != null && playing && !previewHidden && group.RetainedExpanded
-                && visual.style.display != DisplayStyle.None && visible
-                && RetainedFields.AncestorsDisplayed(this) && preview.worldBound.height > 0;
-            if (active)
-                foreach (var scroll in visibilityScrolls)
-                    if (!scroll.contentViewport.worldBound.Overlaps(preview.worldBound)) { active = false; break; }
+            bool active = playing && !previewHidden && group.RetainedExpanded && RetainedViewport.OnScreen(preview);
             if (active && !previewSchedule.isActive)
             {
                 previous = EditorApplication.timeSinceStartup;
@@ -145,7 +141,7 @@ namespace Thry.ThryEditor
             var p = Property(name); if (p == null) return;
             var field = fields.Field(p); parent.Add(field);
             if (name == "_PathingMap" || name == "_PathingColorMap" || name == "_PathingOverrideAlpha")
-                fields.Track(field, () => {
+                fields.TrackVisible(field, () => {
                     var label = field.Q<Label>(className:"thry-texture-caption") ?? field.Q<Label>(className:"thry-property-label");
                     if (label != null) label.text = name == "_PathingMap" ? "Direction Map"
                         : name == "_PathingColorMap" ? "Color & Shared Mask" : "Write Material Alpha";
@@ -230,7 +226,7 @@ namespace Thry.ThryEditor
             foreach (var entry in new[] { new[] { "Emission", "_PathEmissionStrength", "Adds light independently of surface opacity." }, new[] { "Length", "_PathWidth", "Length along the direction gradient, not world-space distance." }, new[] { "Softness", "_PathSoftness", "Feather the moving pulse's edges." }, new[] { "Gap", "_PathGapLengths", "Spacing between repeated dashes. Only used by Dashed paths." } })
             {
                 var row = GridRow(grid, entry[0], entry[2], entry[1]);
-                for (int i = 0; i < 4; i++) { var cell = Cell(row, i); cell.Add(fields.PathingComponent(Property(entry[1]), i)); if (entry[1] == "_PathGapLengths") { int ch = i; fields.Track(cell, () => cell.SetEnabled(Number("_PathType" + letters[ch]) == 3 && model.CanEdit(Property(entry[1])))); } }
+                for (int i = 0; i < 4; i++) { var cell = Cell(row, i); cell.Add(fields.PathingComponent(Property(entry[1]), i)); if (entry[1] == "_PathGapLengths") { int ch = i; fields.TrackVisible(cell, () => cell.SetEnabled(Number("_PathType" + letters[ch]) == 3 && model.CanEdit(Property(entry[1])))); } }
             }
             foreach (var entry in new[] { new[] { "Speed", "_PathSpeed", "Gradient cycles per second. Negative values reverse the direction; zero pauses." }, new[] { "Phase", "_PathOffset", "Offset the position of a path relative to the others." }, new[] { "Steps", "_PathSegments", "0 = continuous. Nonzero values quantize movement into that many steps." } })
             {
@@ -277,7 +273,7 @@ namespace Thry.ThryEditor
                 for (int i = 0; i < 4; i++)
                 {
                     int ch = i; var cell = Cell(row, i); cell.Add(fields.PathingComponent(Property(entry[1]), i));
-                    fields.Track(cell, () => cell.SetEnabled((Number("_PathEdges" + letters[ch]) == 1 || Mixed("_PathEdges" + letters[ch])) && Number("_PathType" + letters[ch]) != 0 && model.CanEdit(Property(entry[1]))));
+                    fields.TrackVisible(cell, () => cell.SetEnabled((Number("_PathEdges" + letters[ch]) == 1 || Mixed("_PathEdges" + letters[ch])) && Number("_PathType" + letters[ch]) != 0 && model.CanEdit(Property(entry[1]))));
                 }
             }
         }
@@ -337,16 +333,19 @@ namespace Thry.ThryEditor
         {
             UpdatePreviewActivity();
             if (selectButtons[0] == null) return;
+            bool merged = MergedPreview;
+            bool repaint = !previewHidden && !playing && RetainedViewport.OnScreen(previewContent);
             for (int i = 0; i < 4; i++)
             {
                 bool off = Number("_PathType" + letters[i]) == 4 && !Mixed("_PathType" + letters[i]);
                 foreach (var cell in columns[i]) { cell.EnableInClassList("pathing-selected", selected == i); cell.EnableInClassList("pathing-off", off); }
                 selectButtons[i].tooltip = (off ? "Disabled. Choose a shape to enable." : "Select for channel presets and copying.") + " Path " + letters[i];
-                strips[i].parent.style.display = MergedPreview && i > 0 ? DisplayStyle.None : DisplayStyle.Flex;
+                strips[i].parent.style.display = merged && i > 0 ? DisplayStyle.None : DisplayStyle.Flex;
+                if (merged && i > 0) continue;
                 var badge = strips[i].parent.Q<Button>();
-                badge.text = MergedPreview ? "Mix" : letters[i];
-                badge.tooltip = MergedPreview ? "Merged Paths" : "Select " + letters[i] + " Path";
-                strips[i].MarkDirtyRepaint();
+                badge.text = merged ? "Mix" : letters[i];
+                badge.tooltip = merged ? "Merged Paths" : "Select " + letters[i] + " Path";
+                if (repaint) strips[i].MarkDirtyRepaint();
             }
         }
         internal static float ShapeAlpha(float x, float time, float width, float softness, float gap, int type)
@@ -512,7 +511,7 @@ namespace Thry.ThryEditor
             field.labelElement.name = "pathing-grip-" + property.MaterialProperty.name + "-" + index;
             field.labelElement.AddToClassList("pathing-value-grip");
             field.labelElement.tooltip = "Drag left or right to adjust. Shift / Alt change precision. Escape cancels the drag. You can also type a value.";
-            Track(root,()=>{property.RefreshRetainedProjection(Model.Renderers);root.SetEnabled(Model.CanEdit(property));});
+            TrackVisible(root,()=>{property.RefreshRetainedProjection(Model.Renderers);root.SetEnabled(Model.CanEdit(property));});
             return root;
         }
     }

@@ -115,7 +115,7 @@ namespace Thry.ThryEditor
             var button = new Button(() => OpenCurveCreator(property, owner)) { name = "open-curve-editor" };
             button.tooltip = "Create or edit a curve, then assign its texture. The texture output is clamped to 0–1.";
             button.style.flexShrink = 0;
-            Track(button, () =>
+            TrackVisible(button, () =>
             {
                 button.text = Model.Owners(property).Any(m => !string.IsNullOrEmpty(m.GetTag(property.MaterialProperty.name + "_curve", false, "")))
                     ? "Edit Curve…" : "Create Curve…";
@@ -131,7 +131,7 @@ namespace Thry.ThryEditor
                 if (attribute.Name == "ThryExternalTextureTool")
                 {
                     var tool = new RetainedExternalTextureTool(Model, property, attribute);
-                    parent.Add(tool); Track(tool, tool.Synchronize);
+                    parent.Add(tool); TrackVisible(tool, tool.Synchronize);
                 }
                 if(attribute.Name=="ThryRGBAPacker")
                 {
@@ -203,7 +203,7 @@ namespace Thry.ThryEditor.Drawers
             _retainedPackerMessage.style.display = DisplayStyle.None; root.Add(_retainedPackerMessage);
             var channels=new[]{_current._input_r,_current._input_g,_current._input_b,_current._input_a};
             Undo.UndoRedoCallback refreshAfterUndo = RefreshRetainedPacker;
-            fields.Track(root, RefreshRetainedPackerIfChanged);
+            fields.TrackVisible(root, RefreshRetainedPackerIfChanged);
             // Subscriptions follow panel attachment so temporary removal can safely reattach.
             root.RegisterCallback<AttachToPanelEvent>(e =>
             {
@@ -239,7 +239,7 @@ namespace Thry.ThryEditor.Drawers
                 detail.RegisterValueChangedCallback(e=>{if(e.target==detail)caret.image=Resources.Load<Texture2D>("ThryToolbar/header-caret-"+(e.newValue?"down":"right"));});
                 var texture=new ObjectField {objectType=typeof(Texture2D),allowSceneObjects=false,name="packer-source-"+i};value.Add(texture);
                 value.AddToClassList("thry-packer-source-value");
-                fields.Track(texture,()=>{ texture.SetValueWithoutNotify(input.Source.Texture); texture.showMixedValue = RetainedChannelMixed(channelIndex, c => c.Source.Texture); });
+                fields.TrackVisible(texture,()=>{ texture.SetValueWithoutNotify(input.Source.Texture); texture.showMixedValue = RetainedChannelMixed(channelIndex, c => c.Source.Texture); });
                 texture.RegisterValueChangedCallback(e=>change(channelIndex, c => c.Source.SetInputTexture(e.newValue as Texture2D)));
                 fields.TextureAssetDisplay(texture, () => input.Source.Texture, () => RetainedChannelMixed(channelIndex, c => c.Source.Texture),
                     () => fields.Model.CanEdit(property), () => texture.value = null);
@@ -250,19 +250,19 @@ namespace Thry.ThryEditor.Drawers
                     { name = "packer-source-channel-" + i, tooltip = "Source channel to read into the " + outputChannel + " output" };
                 channel.AddToClassList("thry-packer-source-channel"); view.UseInspectorMenu(channel); value.Add(channel);
                 channel.SetEnabled(!rgbSource);
-                fields.Track(channel,()=> {
+                fields.TrackVisible(channel,()=> {
                     RetainedFields.SynchronizeValue(channel, rgbSource ? "RGB" : RetainedText.EnumCaption(typeof(TexturePacker.TextureChannelIn), input.Channel.ToString()), !rgbSource && RetainedChannelMixed(channelIndex, c => c.Channel));
                     channel.style.display = input.Source.Texture != null ? DisplayStyle.Flex : DisplayStyle.None;
-                });
+                }, value);
                 channel.RegisterValueChangedCallback(e=>{ if (!rgbSource && channel.index >= 0 && channel.index < channelValues.Length) change(channelIndex, c => c.Channel=channelValues[channel.index]); });
                 var fallback = new FloatField { name = "packer-source-fallback-" + i, isDelayed = true,
                     tooltip = "Fallback value (0–1) used for the " + outputChannel + " output when no texture is assigned" };
                 fallback.AddToClassList("thry-packer-source-fallback"); value.Add(fallback);
-                fields.Track(fallback, () => {
+                fields.TrackVisible(fallback, () => {
                     fallback.SetValueWithoutNotify(input.Fallback);
                     fallback.showMixedValue = RetainedChannelMixed(channelIndex, c => c.Fallback);
                     fallback.style.display = input.Source.Texture == null ? DisplayStyle.Flex : DisplayStyle.None;
-                });
+                }, value);
                 fallback.RegisterValueChangedCallback(e => {
                     float next = float.IsNaN(e.newValue) ? 0 : Mathf.Clamp01(e.newValue);
                     fallback.SetValueWithoutNotify(next);
@@ -270,7 +270,7 @@ namespace Thry.ThryEditor.Drawers
                     change(channelIndex, c => c.Fallback = next);
                 });
                 detail.Add(RetainedFields.Row(Text("packer_invert", "Invert"),out invertInput));
-                var invert=new Toggle();invertInput.Add(invert);fields.Track(invert,()=>{invert.SetValueWithoutNotify(input.Invert);invert.showMixedValue=RetainedChannelMixed(channelIndex,c=>c.Invert);});invert.RegisterValueChangedCallback(e=>change(channelIndex,c=>c.Invert=e.newValue));
+                var invert=new Toggle();invertInput.Add(invert);fields.TrackVisible(invert,()=>{invert.SetValueWithoutNotify(input.Invert);invert.showMixedValue=RetainedChannelMixed(channelIndex,c=>c.Invert);});invert.RegisterValueChangedCallback(e=>change(channelIndex,c=>c.Invert=e.newValue));
                 string[] remapKeys = { "input_min", "input_max", "output_min", "output_max" };
                 string[] remapHints = {
                     "Source value mapped to Output Min. Default: 0.",
@@ -297,7 +297,7 @@ namespace Thry.ThryEditor.Drawers
                     remap.AddToClassList("thry-component");
                     if (component % 2 != 0) remap.AddToClassList("thry-component-spaced");
                     remapInput.Add(remap);
-                    fields.Track(remap, () => {
+                    fields.TrackVisible(remap, () => {
                         remap.SetValueWithoutNotify(input.Remapping[remapComponent]);
                         remap.showMixedValue = RetainedChannelMixed(channelIndex, c => c.Remapping[remapComponent]);
                     });
@@ -309,7 +309,7 @@ namespace Thry.ThryEditor.Drawers
             for(int i=0;i<names.Length;i++)
             {
                 int index=i;var button=new Button(()=>RunRetainedPackerAction(callbacks[index])) {text=Text("packer_" + names[i].ToLowerInvariant(), names[i]),name="packer-"+names[i].ToLowerInvariant()};button.style.flexGrow=1;actions.Add(button);
-                fields.Track(button,()=>button.SetEnabled(fields.Model.CanEdit(property) && (index == 0 ? _current._hasConfigChanged : index == 1 ? _current._hasTextureChanged
+                fields.TrackVisible(button,()=>button.SetEnabled(fields.Model.CanEdit(property) && (index == 0 ? _current._hasConfigChanged : index == 1 ? _current._hasTextureChanged
                     : RetainedTargets().Any(m=>m.GetTexture(property.MaterialProperty.name)!=null)||channels.Any(c=>c.Source.Texture!=null))));
             }
             var advanced = new Button(() =>

@@ -121,7 +121,12 @@ namespace Thry.ThryEditor
         VisualElement Locate()
         {
             var section = _anchor as ShaderGroup;
-            if (section != null) return Section(section)?.Q(className: "thry-section-header");
+            if (section != null)
+            {
+                // A tabbed section shares a selector with its siblings.
+                var panel = Section(section);
+                return panel?.Q(className: "thry-section-header") ?? panel;
+            }
             string name = _anchor.MaterialProperty.name;
             VisualElement scope = _open.Count > 0 ? Section(_open[_open.Count - 1]) : _body;
             if (scope == null) return null;

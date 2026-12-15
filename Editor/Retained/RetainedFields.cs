@@ -131,6 +131,9 @@ namespace Thry.ThryEditor
             }
             return false;
         }
+        private static float LabelWidth(VisualElement row, RetainedMaterialBody body) =>
+            Mathf.Max(40, body.worldBound.x + Mathf.Min(240, body.contentRect.width * .38f) - row.worldBound.x);
+
         internal static VisualElement Row(string label, out VisualElement value)
         {
             var row = new VisualElement(); row.AddToClassList("thry-property-row");
@@ -139,7 +142,7 @@ namespace Thry.ThryEditor
             row.RegisterCallback<GeometryChangedEvent>(e => {
                 row.GetFirstAncestorOfType<MaterialInspectorView>()?.RequestRowBands();
                 var body = row.GetFirstAncestorOfType<RetainedMaterialBody>(); if(body == null) return;
-                float width = Mathf.Max(40,body.worldBound.x + Mathf.Min(240,body.contentRect.width * .38f) - row.worldBound.x);
+                float width = LabelWidth(row, body);
                 var currentLabel = row.Q(className: "thry-property-label");
                 if(currentLabel == null) return;
                 // The texture square and picker share the label column, so a texture
@@ -150,7 +153,225 @@ namespace Thry.ThryEditor
             });
             return row;
         }
+
+        private string CompactText(string key, string fallback) => RetainedText.Get(Model.Shader, "compact_" + key, fallback);
+
+        private static float Measure(Label label, string text) => Mathf.Ceil(label.MeasureTextSize(text, 0,
+            VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x);
+
+        // Allow the compact groups to borrow space from the value column at deep
+        // indentation. Keep a common starting point for the controls in each group.
+        private string ColumnCaption(bool glitter) => glitter
+            ? CompactText("randomize", "Randomize") : CompactText("normal_view", "Normal View");
+
+        internal VisualElement SectionField(ShaderProperty property)
+        {
+            string id = property.MaterialProperty?.name;
+            if (id == "_AudioLinkHelp" && property.Parent?.MaterialProperty?.name == "m_start_audioLink")
+                return AudioLinkHint(property);
+            if (id == "_ContinuousDissolveSpeed") return CycleSpeed(property);
+            string caption = id switch
+            {
+                "_AudioLinkAnimToggle" => CompactText("effects_active", "Effects Active"),
+                "_VisibilityVRCRegular" or "_LookAtVisibilityVRCRegular" => ColumnCaption(false),
+                "_GlitterFrequency" => CompactText("density", "Density"),
+                "_GlitterSize" => RetainedText.Get(Model.Shader, "range_size", "Size"),
+                "_GlitterFullCoverage" => CompactText("overlap", "Overlap"),
+                _ => null
+            };
+            bool bands = id == "_AudioLinkBandOverrideSliders" &&
+                property.Parent?.MaterialProperty?.name == "s_start_AudioLinkBandOverrides";
+            if ((bands || (id != null && id.StartsWith("_DistortionGerstnerWave", StringComparison.Ordinal) &&
+                property.Parent?.MaterialProperty?.name == "ss_start" + id)) && CanRenderProperty(property))
+            {
+                var vector = property.MyShader.GetPropertyAttributes(property.ShaderPropertyIndex)
+                    .Select(a => new DrawerAttribute(a)).FirstOrDefault(a => a.Name == "VectorToSliders");
+                if (vector?.Args.Length == 12) return SectionSliders(property, vector.Args, bands);
+            }
+            var field = BuildField(property, inline: id == "_ContinuousDissolveWave", captionOverride: caption);
+            if (id == "_AudioLinkAnimToggle" || property.Parent?.MaterialProperty?.name == "s_start_Smoothing")
+                field.AddToClassList("thry-audio-control");
+            if (id == "_ContinuousDissolveBlend")
+                field.RegisterCallback<GeometryChangedEvent>(_ => field.EnableInClassList("thry-blend-small", field.contentRect.width < 195));
+            bool glitter = property.Parent?.MaterialProperty?.name == "s_start_GlitterPositionSize";
+            if (glitter || id is "_VisibilityVRCRegular" or "_LookAtVisibilityVRCRegular" or
+                "_VisibilityVRCCameraScreenshot" or "_LookAtVisibilityVRCCameraScreenshot")
+            {
+                var label = field.Q<Label>(className: "thry-property-label");
+                if (label == null) return field;
+                if (id == "_GlitterFullCoverage")
+                    label.tooltip = CompactText("overlap_cost", "Allow glitter to overlap. This costs more to render.");
+                // The range is already two lines high. Wrap its caption before
+                // either number loses room for the decimal part.
+                bool range = id == "_GlitterMinMaxSize";
+                if (range) label.style.whiteSpace = WhiteSpace.Normal;
+                string common = ColumnCaption(glitter);
+                field.RegisterCallback<GeometryChangedEvent>(_ =>
+                {
+                    float needed = Mathf.Max(Measure(label, common), Measure(label, label.text)) + 10;
+                    float reserve = range ? 112 : glitter && id != "_GlitterFullCoverage" ? 94 : 22;
+                    label.style.minWidth = Mathf.Clamp(needed, 0, Mathf.Max(0, field.contentRect.width - reserve));
+                });
+            }
+            return field;
+        }
+
+        internal bool TryAddPair(VisualElement parent, ShaderProperty first, ShaderProperty second)
+        {
+            string id = first.MaterialProperty?.name;
+            string next = second.MaterialProperty?.name;
+            if (id == null || next == null) return false;
+            if (id.Contains("Min")) return TryAddMinMax(parent, first, second);
+            bool glitter = id == "_GlitterRandomLocation" && next == "_GlitterRandomSize";
+            bool mirror = id == "_LookAtVisibilityVRCMirrorVR" || id == "_VisibilityVRCMirrorVR";
+            bool camera = id == "_LookAtVisibilityVRCCameraVR" || id == "_VisibilityVRCCameraVR";
+            if (!glitter && ((!mirror && !camera) || next != id.Substring(0, id.Length - 2) + "Desktop")) return false;
+            bool IsToggle(ShaderProperty p) => CanRenderProperty(p) &&
+                p.MyShader.GetPropertyAttributes(p.ShaderPropertyIndex).Any(a => a.Contains("Toggle"));
+            if (!IsToggle(first) || !IsToggle(second)) return false;
+            // The Mirror/Camera panel already has a header for each view. LookAt
+            // lists the same flags directly, so there the row identifies the view.
+            string title = glitter ? ColumnCaption(true) :
+                id.StartsWith("_Visibility", StringComparison.Ordinal) ? CompactText("platform", "Platform") :
+                mirror ? CompactText("mirror", "Mirror") : RetainedText.Get(Model.Shader, "range_camera", "Camera");
+            return AddPair(parent, first, second, title,
+                glitter ? CompactText("position", "Position") : "VR",
+                glitter ? RetainedText.Get(Model.Shader, "range_size", "Size") : CompactText("desktop", "Desktop"),
+                first.UnmarkedLabel, second.UnmarkedLabel, toggles: true);
+        }
+
+        // Keep both real drawers. Min and Max are independent, sometimes even inverted
+        // (e.g. alpha at the near and far distances). Never order or clamp them together.
+        private bool TryAddMinMax(VisualElement parent, ShaderProperty min, ShaderProperty max)
+        {
+            string id = min.MaterialProperty?.name;
+            // Glitter's upper brightness property predates the Min/Max naming convention.
+            string upper = id == "_GlitterMinBrightness" || id == "_GlitterLinearMinBrightness"
+                ? id.Replace("MinBrightness", "Brightness") : id.Replace("Min", "Max");
+            if (max.MaterialProperty.name != upper) return false;
+            var type = min.MaterialProperty.GetPropertyType();
+            bool sliders = type == UnityEngine.Rendering.ShaderPropertyType.Range;
+            if ((!sliders && type != UnityEngine.Rendering.ShaderPropertyType.Float) ||
+                max.MaterialProperty.GetPropertyType() != type) return false;
+            bool Plain(ShaderProperty p) => CanRenderProperty(p) && p.MyShader.GetPropertyAttributes(p.ShaderPropertyIndex).Length == 0 &&
+                p.Options.reference_property == null && p.Options.reference_properties == null;
+            if (!Plain(min) || !Plain(max)) return false;
+
+            string lowName = min.MaterialProperty.displayName, highName = max.MaterialProperty.displayName;
+            ShaderEditor.SplitOptionsFromDisplayName(ref lowName);
+            ShaderEditor.SplitOptionsFromDisplayName(ref highName);
+            if (lowName.Replace("Minimum", "Maximum").Replace("Min", "Max") != highName) return false;
+            string title = lowName switch
+            {
+                "Emissive Blink Min" => "Emission",
+                "Glitter Min Brightness" => "Brightness",
+                "Minimum Frequency in Hz" => "Frequency (Hz)",
+                _ when lowName.StartsWith("Min ", StringComparison.Ordinal) => lowName.Substring(4),
+                _ when lowName.EndsWith(" Min", StringComparison.Ordinal) => lowName.Substring(0, lowName.Length - 4),
+                _ => null
+            };
+            if (string.IsNullOrEmpty(title)) return false;
+            string Text(string key, string fallback) => RetainedText.Get(Model.Shader, "range_" + key, fallback);
+            bool translated = min.UnmarkedLabel != lowName || max.UnmarkedLabel != highName;
+            string titleKey = title.Replace(" (Hz)", "").Replace(' ', '_').ToLowerInvariant();
+            title = Text(titleKey, translated ? null : title);
+            string low = Text("min", translated ? null : "Min"), high = Text("max", translated ? null : "Max");
+            if (string.IsNullOrEmpty(title) || string.IsNullOrEmpty(low) || string.IsNullOrEmpty(high)) return false;
+            bool blink = !translated && lowName == "Emissive Blink Min";
+            string lowFull = blink ? "Min emission" : min.UnmarkedLabel;
+            string highFull = blink ? "Max emission" : max.UnmarkedLabel;
+            return AddPair(parent, min, max, title, low, high, lowFull, highFull, sliders: sliders);
+        }
+
+        private bool AddPair(VisualElement parent, ShaderProperty left, ShaderProperty right, string title,
+            string low, string high, string lowFull, string highFull, bool sliders = false, bool toggles = false)
+        {
+            var pair = Row(title, out var values);
+            pair.name = (toggles ? "toggles-" : "min-max-") + left.MaterialProperty.name;
+            pair.AddToClassList("thry-field-pair");
+            if (toggles) pair.AddToClassList("thry-toggle-pair");
+            var heading = pair.Q<Label>(className: "thry-property-label");
+            var a = BuildField(left, captionOverride: lowFull);
+            var b = BuildField(right, captionOverride: highFull);
+            if (toggles) a.AddToClassList("thry-pair-first");
+            values.Add(a);
+            values.Add(b);
+            var first = a.Q<Label>(className: "thry-property-label");
+            var second = b.Q<Label>(className: "thry-property-label");
+            b.AddToClassList("thry-component-spaced");
+
+            string columnCaption = toggles ? ColumnCaption(left.MaterialProperty.name == "_GlitterRandomLocation") : null;
+            // The animation letter and mixed-selection badge can appear without
+            // resizing the inspector. Reserve their live padding before pairing.
+            float Extra(Label label) => label.style.paddingLeft.value.value + label.style.paddingRight.value.value;
+            float Prefix(Label label, string text) => Measure(label, text) + label.style.paddingLeft.value.value +
+                Mathf.Max(label.style.paddingRight.value.value, label.resolvedStyle.paddingRight) + 3;
+            bool paired = false, bothVisible = false;
+            bool BothVisible() => a.style.display != DisplayStyle.None && b.style.display != DisplayStyle.None;
+            float firstExtra = 0, secondExtra = 0;
+            void Layout()
+            {
+                var body = pair.GetFirstAncestorOfType<RetainedMaterialBody>();
+                if (body == null || pair.contentRect.width <= 0) return;
+                firstExtra = Extra(first);
+                secondExtra = Extra(second);
+                float column = LabelWidth(pair, body);
+                float leftLabel = Prefix(first, low), rightLabel = Prefix(second, high);
+                float prefix = Mathf.Max(leftLabel, rightLabel);
+                float number = Mathf.Max(50, Measure(first, "-0.125") + 16);
+                // The theme reserves 54 points for a slider's input and 14 for its
+                // margins. Leave at least another input's width for the actual track.
+                float control = sliders ? Mathf.Max(54, number) + 14 + 54 : number;
+                bothVisible = BothVisible();
+                float titleWidth = Measure(heading, title) + 8;
+                if (toggles) column = Mathf.Max(column, Mathf.Max(titleWidth, Measure(heading, columnCaption) + 10));
+                float room = pair.contentRect.width - column - 4;
+                // Let the shorter caption (often VR) give space to the longer one.
+                const float checkWidth = 19;
+                paired = bothVisible && column >= titleWidth && room >=
+                    (toggles ? leftLabel + rightLabel + 2 * checkWidth : 2 * (prefix + control));
+                if (toggles)
+                {
+                    heading.style.minWidth = column;
+                    a.style.flexBasis = paired ? new StyleLength(Mathf.Clamp(room * .5f,
+                        leftLabel + checkWidth, room - rightLabel - checkWidth)) : StyleKeyword.Null;
+                    // Stacked labels must show the platform suffix, even in a narrow inspector.
+                    float stacked = Mathf.Max(pair.contentRect.width * (2f / 3f),
+                        Mathf.Max(Measure(first, lowFull), Measure(second, highFull)) + 10);
+                    first.style.minWidth = second.style.minWidth = paired ? StyleKeyword.Null :
+                        new StyleLength(Mathf.Min(stacked, Mathf.Max(0, pair.contentRect.width - 22)));
+                }
+                heading.style.display = paired ? DisplayStyle.Flex : DisplayStyle.None;
+                values.EnableInClassList("thry-components", paired);
+                pair.EnableInClassList("thry-skip-band", !paired);
+                void Apply(Label label, string shortName, string fullName)
+                {
+                    label.text = paired ? shortName : fullName;
+                    label.parent.EnableInClassList("thry-skip-band", paired);
+                    // The normal row alignment would push the second caption past its field.
+                    if (!toggles) label.style.minWidth = label.style.maxWidth = paired ? new StyleLength(prefix) : StyleKeyword.Null;
+                }
+                Apply(first, low, lowFull);
+                Apply(second, high, highFull);
+            }
+            pair.RegisterCallback<GeometryChangedEvent>(_ => Layout());
+            first.RegisterCallback<GeometryChangedEvent>(_ => Layout());
+            second.RegisterCallback<GeometryChangedEvent>(_ => Layout());
+            Track(pair, () =>
+            {
+                if (bothVisible != BothVisible() || Extra(first) != firstExtra || Extra(second) != secondExtra ||
+                    paired && (first.text != low || second.text != high)) Layout();
+            });
+            parent.Add(pair);
+            return true;
+        }
+
         internal VisualElement Field(ShaderProperty property, bool inline = false, bool chip = false)
+            => BuildField(property, inline, chip);
+
+        internal VisualElement BuildField(ShaderProperty property, bool inline = false, bool chip = false,
+            string captionOverride = null, Action<VisualElement> customInput = null,
+            IReadOnlyList<KeyValuePair<ShaderProperty, string>> related = null)
         {
             // Must run before the property or its attributes are read.
             if (!CanRenderProperty(property))
@@ -163,7 +384,7 @@ namespace Thry.ThryEditor
             var attributes = property.MyShader.GetPropertyAttributes(property.ShaderPropertyIndex).Select(a => new DrawerAttribute(a)).ToArray();
             var root = new VisualElement { name = "property-" + property.MaterialProperty.name, userData = property, tooltip = property.TooltipText };
             root.AddToClassList("thry-property");
-            Track(root, () => property.RefreshRetainedProjection(Model.Renderers));
+            if (property.IsRetainedProjection) Track(root, () => property.RefreshRetainedProjection(Model.Renderers));
             BindProperty(root, property);
             DecorateMultiMaterialProperty(root, property);
             DecorateAnimation(root, property, inline);
@@ -194,15 +415,16 @@ namespace Thry.ThryEditor
                 if (caption == lastCaption && tooltip == lastTooltip && note == lastNote) return;
                 int separator = caption.IndexOf('|');
                 string text = separator < 0 ? caption : caption.Substring(0, separator);
-                label.text = inline ? "" : text;
+                label.text = inline ? "" : captionOverride ?? text;
                 label.tooltip = RetainedMaterialBody.Hover(caption, tooltip, note);
                 // Inline controls have no visible caption; keep any tooltip a caller set instead.
                 if (inline && root.tooltip == lastInlineTooltip) root.tooltip = lastInlineTooltip = RetainedMaterialBody.Hover(text, tooltip, note);
                 lastCaption = caption; lastTooltip = tooltip; lastNote = note;
             }, row);
-            if (!inline) ChangedPropertyIndicator(row, label, property);
+            if (!inline) ChangedPropertyIndicator(row, label, property, related);
             if (inline) row.AddToClassList("thry-inline");
             root.Add(row);
+            if (customInput != null) { customInput(input); return root; }
             if (!inline && property.Options.reference_property != null)
             {
                 foreach (var reference in ScopedReferences(property, property.Options.reference_property))
@@ -256,9 +478,11 @@ namespace Thry.ThryEditor
                     if (integer)
                     {
                         var integerSlider = new SliderInt((int)property.MaterialProperty.rangeLimits.x, (int)property.MaterialProperty.rangeLimits.y) { showInputField = true };
+                        DefaultTick(integerSlider, property, integerSlider.lowValue, integerSlider.highValue, inverted);
                         Bind(integerSlider, property, p => (int)(inverted ? -p.GetNumber() : p.GetNumber()), (p,v) => p.SetNumber(inverted ? -v : v));
                         input.Add(integerSlider); break;
                     }
+                    DefaultTick(slider, property, slider.lowValue, slider.highValue, inverted);
                     Bind(slider, property, p => inverted ? -p.GetNumber() : p.GetNumber(), (p,v) => p.SetNumber((inverted ? -1 : 1) * (integer ? Mathf.Round(v) : v))); input.Add(slider); break;
                 default:
                     var number = new FloatField(); Bind(number, property, p => p.GetNumber(), (p,v) => p.SetNumber(v)); input.Add(number); break;
@@ -289,6 +513,7 @@ namespace Thry.ThryEditor
                     color.a = 1; swatch.style.backgroundColor = color;
                 }
                 string text = mixed ? "\u2014" : value <= 0 ? "" : value <= 4 ? (value - 1).ToString() : value <= 8 ? "CC " + (value - 5) : "AL " + (value - 9);
+                field.EnableInClassList("thry-theme-assigned", text.Length > 0);
                 if (tag.text != text) tag.text = text;
                 tag.style.display = text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 string tooltip = mixed || value <= 0 ? RetainedText.Get(Model.Shader, "theme_off_help", "Use a color from Global Themes in place of this one.")
@@ -302,6 +527,7 @@ namespace Thry.ThryEditor
         {
             var limits = property.MaterialProperty.rangeLimits;
             var slider = new SliderInt((int)limits.x, (int)limits.y);
+            DefaultTick(slider, property, slider.lowValue, slider.highValue);
             Bind(slider, property, p => (int)p.GetNumber(), (p, v) => p.SetNumber(v));
             var number = new IntegerField { name = "labeled-number-" + property.MaterialProperty.name, formatString = "0;-0;'" + zeroLabel.Replace("'", "") + "'" };
             number.AddToClassList("unity-base-slider__text-field");
@@ -312,11 +538,40 @@ namespace Thry.ThryEditor
             input.Add(slider);
         }
         internal static float PowerValue(float value, float power) => Mathf.Sign(value) * Mathf.Pow(Mathf.Abs(value), power);
+        // Put the tick behind the handle so the default position looks like an ordinary slider.
+        // Only the track is decorated. The number field, label dragger and hit testing stay native.
+        static void DefaultTick(VisualElement slider, ShaderProperty property, float low, float high,
+            bool inverted = false, float power = 1, int component = -1)
+        {
+            float value;
+            switch (property.PropertyDefaultValue)
+            {
+                case float f: value = f; break;
+                case int i: value = i; break;
+                case Vector4 v when component >= 0 && component < 4: value = v[component]; break;
+                default: return;
+            }
+            if (inverted) value = -value;
+            if (power != 1) value = PowerValue(value, 1 / power);
+            float fraction = (value - low) / (high - low);
+            if (!(fraction >= 0 && fraction <= 1)) return;
+            var track = slider.Q(className: "unity-base-slider__tracker");
+            var handle = slider.Q(className: "unity-base-slider__dragger");
+            if (track == null || handle == null) return;
+            var tick = new VisualElement { pickingMode = PickingMode.Ignore };
+            tick.AddToClassList("thry-slider-default");
+            tick.style.left = Length.Percent(100 * fraction);
+            track.Add(tick);
+            // Unity maps the limits to the handle's centre, half a handle in from each end.
+            handle.RegisterCallback<GeometryChangedEvent>(e =>
+                tick.style.marginLeft = (.5f - fraction) * e.newRect.width);
+        }
         private void PowerRange(VisualElement input, ShaderProperty property, float power)
         {
             var limits = property.MaterialProperty.rangeLimits;
             float low = PowerValue(limits.x, 1 / power), high = PowerValue(limits.y, 1 / power);
             var slider = new Slider(low, high) { name = "power-slider-" + property.MaterialProperty.name };
+            DefaultTick(slider, property, low, high, power: power);
             BindProperty(slider, property);
             var number = new FloatField(); input.style.flexDirection = FlexDirection.Row;
             slider.style.flexGrow = 1; number.style.width = 52; number.style.flexGrow = 0;
@@ -595,12 +850,15 @@ namespace Thry.ThryEditor
                 names = names.Select(n => n == "UV X Axis" ? "X axis" : n == "UV Y Axis" ? "Y axis" : n).ToArray();
             int white = Array.IndexOf(names, "White");
             names = names.Select(n => Model.Shader.Locale.Get(n,EnumLabels.Shown(property.MaterialProperty.name,n))).ToArray();
+            bool waves = property.MaterialProperty.name == "_ContinuousDissolveWave" &&
+                values.Length == 4 && values[0] == 0 && values[1] == 1 && values[2] == 2 && values[3] == 3;
             bool channels = new[] { "R", "G", "B", "A" }.All(channel => names.Contains(channel));
-            if (buttons && names.Length >= 2 && names.Length <= (channels ? 6 : 4) && names.Sum(n => n.Length) <= 22 && !(property.Options.on_value_actions?.Length > 0)
+            if ((waves || buttons && names.Length >= 2 && names.Length <= (channels ? 6 : 4) && names.Sum(n => n.Length) <= 22) && !(property.Options.on_value_actions?.Length > 0)
                 && EnumLabels.Resolve(property.MaterialProperty.name, property.MaterialProperty.targets) == null)
             {
                 var group = new VisualElement { name = "value-" + property.MaterialProperty.name }; group.AddToClassList("thry-enum-buttons");
                 group.EnableInClassList("thry-channel-buttons", channels);
+                if (waves) group.AddToClassList("thry-wave-choices");
                 BindProperty(group, property);
                 var choices = new Button[names.Length];
                 bool[] clipped = new bool[names.Length], partial = new bool[names.Length];
@@ -612,6 +870,11 @@ namespace Thry.ThryEditor
                 {
                     float value = values[i]; int index = i;
                     var choice = choices[i] = new Button(() => { if (Model.CanEdit(property)) Model.Number(property, value); }) { text = names[i] };
+                    if (waves)
+                    {
+                        WaveIcon(choice, i);
+                        choice.tooltip = names[i];
+                    }
                     choice.RegisterCallback<GeometryChangedEvent>(e =>
                     {
                         clipped[index] = choice.MeasureTextSize(choice.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > choice.contentRect.width + .5f;
@@ -619,6 +882,25 @@ namespace Thry.ThryEditor
                     });
                     if (channels && names[i].Length == 1 && "RGBA".Contains(names[i])) choices[i].AddToClassList("thry-channel-" + names[i].ToLowerInvariant());
                     group.Add(choices[i]);
+                }
+                if (waves)
+                {
+                    string shortSaw = CompactText("saw", "Saw");
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var pair = new VisualElement();
+                        pair.AddToClassList("thry-enum-buttons");
+                        pair.AddToClassList("thry-wave-pair");
+                        pair.Add(choices[2 * i]);
+                        pair.Add(choices[2 * i + 1]);
+                        group.Add(pair);
+                    }
+                    group.RegisterCallback<GeometryChangedEvent>(_ =>
+                    {
+                        bool stacked = group.contentRect.width < 196;
+                        group.EnableInClassList("thry-wave-stack", stacked);
+                        choices[2].text = !stacked && group.contentRect.width < 252 ? shortSaw : names[2];
+                    });
                 }
                 TrackVisible(group, () =>
                 {
@@ -874,6 +1156,7 @@ namespace Thry.ThryEditor
                 var gradient = attributes.FirstOrDefault(a => a.Name == "Gradient");
                 if (gradient != null) card.SetGradientAction(() => OpenGradientCreator(property, gradient, card));
                 details.Add(card); TrackVisible(card, card.Synchronize);
+                _viewport?.WatchPreview(card.PreviewArea, card.VisibilityChanged);
                 VisualElement transformEnd = card;
                 if (property.hasScaleOffset)
                 {
@@ -921,8 +1204,13 @@ namespace Thry.ThryEditor
             }
             // Preserve the adjacent strength/control even in narrow inspectors;
             // secondary asset metadata gives up its space before the control does.
-            value.RegisterCallback<GeometryChangedEvent>(e => value.EnableInClassList("thry-texture-value-compact",
-                e.newRect.width < (value.ClassListContains("thry-texture-has-reference") ? 320 : 150)));
+            value.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                bool reference = value.ClassListContains("thry-texture-has-reference");
+                value.EnableInClassList("thry-texture-value-compact", e.newRect.width < (reference ? 320 : 150));
+                value.EnableInClassList("thry-texture-value-short", e.newRect.width < 232);
+                value.EnableInClassList("thry-texture-hide-resolution", e.newRect.width < (reference ? 168 : 104));
+            });
         }
         private void ArrangeTextureCoordinates(VisualElement details, VisualElement card, VisualElement transformEnd,
             ShaderTextureProperty property, DrawerAttribute[] attributes)
@@ -996,14 +1284,15 @@ namespace Thry.ThryEditor
         private void TextureAssetDisplay(ObjectField field, ShaderTextureProperty property, VisualElement details)
         {
             TextureAssetDisplay(field, () => property.MaterialProperty.textureValue, () => property.MaterialProperty.hasMixedValue,
-                () => Model.CanEdit(property), () => Model.Edit(property, p => { p.textureValue = null; Drawers.ThryRGBAPackerDrawer.ClearPendingPreview(p, null); }), details);
+                () => Model.CanEdit(property), () => Model.Edit(property, p => { p.textureValue = null; Drawers.ThryRGBAPackerDrawer.ClearPendingPreview(p, null); }), details,
+                !string.IsNullOrEmpty(property.Options.fps_property));
         }
 
         /// <summary>
         /// Shows a texture's thumbnail, estimated size and clear action in its field. With details, the field is
         /// instead a small texture square followed by its picker, and the name, size and clear action go in details.
         /// </summary>
-        internal void TextureAssetDisplay(ObjectField field, Func<Texture> getTexture, Func<bool> isMixed, Func<bool> canEdit, Action clearTexture, VisualElement details = null)
+        internal void TextureAssetDisplay(ObjectField field, Func<Texture> getTexture, Func<bool> isMixed, Func<bool> canEdit, Action clearTexture, VisualElement details = null, bool flipbook = false)
         {
             bool square = details != null;
             Action clearValue = () => { if (field.enabledInHierarchy && canEdit()) clearTexture(); };
@@ -1043,6 +1332,14 @@ namespace Thry.ThryEditor
                 assetName = new Label { name = "texture-asset-name" }; assetName.AddToClassList("thry-texture-asset-name"); details.Add(assetName);
                 assetName.RegisterCallback<ClickEvent>(e => { var texture = getTexture(); if (texture != null && !isMixed()) EditorGUIUtility.PingObject(texture); });
             }
+            Label resolution = null;
+            if (square)
+            {
+                resolution = new Label { name = "texture-asset-resolution" };
+                resolution.AddToClassList("thry-asset-resolution");
+                if (flipbook) metadata.AddToClassList("thry-flipbook-texture");
+                metadata.Add(resolution);
+            }
             var size = new Label { name = "texture-asset-size" }; size.AddToClassList("thry-asset-size"); metadata.Add(size);
             var clear = new Button(clearValue) { name = "clear-texture-asset", tooltip = "Clear texture" };
             clear.AddToClassList("thry-asset-clear"); metadata.Add(clear);
@@ -1066,7 +1363,7 @@ namespace Thry.ThryEditor
                 empty.AddToClassList("thry-texture-slot-empty"); tile.Add(empty);
             }
             var normalPreview = new RetainedTexturePreview();
-            bool normalMap = false;
+            bool normalMap = false, observingNormal = false;
             Action releaseNormalPreview = () => { preview.image = null; normalPreview.Dispose(); };
             field.RegisterCallback<DetachFromPanelEvent>(_ => releaseNormalPreview());
             // Keep Unity's native picker beside the thumbnail, with metadata and
@@ -1084,20 +1381,46 @@ namespace Thry.ThryEditor
                 clear.SetEnabled(canEdit());
                 if (assigned) size.style.display = StyleKeyword.Null;
                 else size.style.display = DisplayStyle.None;
+                if (square)
+                {
+                    if (assigned) resolution.style.display = StyleKeyword.Null;
+                    else resolution.style.display = DisplayStyle.None;
+                }
                 if (assigned && (measuredTexture != texture || measuredVersion != EditorUtility.GetDirtyCount(texture) || measuredProjectVersion != RetainedTextureRevision.Version))
                 {
                     measuredTexture = texture; measuredVersion = EditorUtility.GetDirtyCount(texture);
                     measuredProjectVersion = RetainedTextureRevision.Version;
                     normalMap = RetainedTexturePreview.IsNormalMap(texture);
                     releaseNormalPreview();
+                    if (normalMap && !observingNormal && _viewport != null)
+                    {
+                        observingNormal = true;
+                        _viewport.WatchPreview(field, showing =>
+                        {
+                            if (!normalMap) return;
+                            if (!showing) releaseNormalPreview();
+                            else if (measuredTexture != null && measuredTexture == getTexture() && !isMixed())
+                                preview.image = normalPreview.Target ?? normalPreview.Render(measuredTexture, 0, 0) ?? measuredTexture;
+                        });
+                    }
                     long bytes = RetainedTexturePreview.EstimateMemory(texture);
-                    size.tooltip = "Estimated VRAM usage";
                     size.text = Helpers.TextureHelper.VRAM.ToByteString(bytes);
+                    size.tooltip = "Estimated VRAM usage";
+                    if (square)
+                    {
+                        resolution.text = ResolutionCaption(texture, flipbook);
+                        resolution.tooltip = $"{texture.width} × {texture.height} px" +
+                            (texture is Texture2DArray layers ? $" · {layers.depth} slices" :
+                             texture is Texture3D volume ? $" · {volume.depth} slices" : "") +
+                            $"\n{size.text} estimated VRAM";
+                    }
                 }
                 if (!assigned) releaseNormalPreview();
                 // Unattached fields may be discarded without a detach event to release a target.
                 // Normal maps need decoding before UI Toolkit can display them as colors.
-                preview.image = !assigned || field.panel == null ? null : texture.dimension == UnityEngine.Rendering.TextureDimension.Tex2D
+                bool needsPreview = normalMap || (assigned && texture.dimension != UnityEngine.Rendering.TextureDimension.Tex2D);
+                preview.image = !assigned || field.panel == null || (needsPreview && _viewport != null && !RetainedViewport.OnScreen(field))
+                    ? null : texture.dimension == UnityEngine.Rendering.TextureDimension.Tex2D
                     ? normalMap ? normalPreview.Target ?? normalPreview.Render(texture, 0, 0) ?? texture : texture
                     : AssetPreview.GetAssetPreview(texture) ?? AssetPreview.GetMiniThumbnail(texture);
                 preview.style.display = assigned ? DisplayStyle.Flex : DisplayStyle.None;
@@ -1106,10 +1429,20 @@ namespace Thry.ThryEditor
                 if (mixed) assetName.text = RetainedText.Get(Model.Shader,"multiple_textures","Multiple textures");
                 else if (assigned) assetName.text = RetainedText.TextureCaption(texture);
                 else if (square) assetName.text = "";
-                assetName.tooltip = assigned ? AssetDatabase.GetAssetPath(texture) : "Click to choose a texture, or drag one here";
+                assetName.tooltip = assigned ? AssetDatabase.GetAssetPath(texture) + (square ? "\n" + resolution.tooltip : "") : "Click to choose a texture, or drag one here";
                 if (square) display.tooltip = mixed ? assetName.text : assigned || string.IsNullOrEmpty(field.tooltip) ? assetName.tooltip : field.tooltip;
                 field.EnableInClassList("thry-asset-unassigned", !assigned);
             });
+        }
+        internal static string ResolutionCaption(Texture texture, bool flipbook)
+        {
+            int w = texture.width, h = texture.height;
+            string resolution = w != h ? $"{w}×{h}" : w >= 1024 && w % 1024 == 0 ? $"{w / 1024}K" : $"{w}²";
+            if (texture is Texture2DArray array)
+                return flipbook ? $"{resolution} · {array.depth} " + RetainedText.Get("flipbook_frames", "frames")
+                    : $"{resolution} × {array.depth}";
+            if (texture is Texture3D volume) return $"{w}×{h}×{volume.depth}";
+            return resolution;
         }
         partial void TextureTools(VisualElement parent, RetainedTextureCard card, ShaderTextureProperty property, DrawerAttribute[] attributes);
         private bool Special(VisualElement parent, ShaderProperty property, DrawerAttribute[] attributes) { bool handled = false; SpecialFields(parent,property,attributes,ref handled); return handled; }

@@ -32,6 +32,24 @@ namespace Thry.ThryEditor
                     var label = channel.Q(className: "thry-property-label");
                     if (label != null) { label.style.width = 58; label.style.minWidth = 58; }
                     values.Add(channel);
+                    var buttons = channel.Q(className: "thry-channel-buttons");
+                    if (buttons != null)
+                    {
+                        // Keep the UV picker usable and give every channel a full button.
+                        // The label and its change indicator stay with the original field.
+                        float minimum = 58 + buttons.childCount * 19;
+                        values.RegisterCallback<GeometryChangedEvent>(e =>
+                        {
+                            if (e.newRect.width <= 0) return;
+                            bool stacked = e.newRect.width < minimum + 68;
+                            float width = Mathf.Max(minimum, (e.newRect.width - 6) * .5f);
+                            channel.style.marginLeft = stacked ? 0 : 6;
+                            channel.style.flexGrow = 0;
+                            channel.style.flexBasis = stacked ? new StyleLength(StyleKeyword.Auto) : new StyleLength(width);
+                            var target = stacked ? uv : values;
+                            if (channel.parent != target) target.Add(channel);
+                        });
+                    }
                 }
             }
             if (strength != null) { strength.RemoveFromHierarchy(); details.Add(strength); }

@@ -56,7 +56,7 @@ namespace Thry.ThryEditor
                 }
                 else addOriginal(this, child);
             }
-            fields.Track(this, Synchronize);
+            fields.TrackVisible(this, Synchronize);
         }
         VisualElement BuildGrid()
         {

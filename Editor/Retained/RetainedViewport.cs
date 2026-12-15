@@ -16,11 +16,13 @@ namespace Thry.ThryEditor
         Rect _bounds;
         VisualElement _focused, _captured;
         bool _ready, _bodyVisible;
+        internal event Action Changed;
 
         internal RetainedViewport(VisualElement root, Action refresh)
         {
             _root = root;
-            _refresh = root.schedule.Execute(refresh); _refresh.Pause();
+            _refresh = root.schedule.Execute(() => { refresh(); Changed?.Invoke(); });
+            _refresh.Pause();
             root.RegisterCallback<AttachToPanelEvent>(e => { if (e.target == root) Observe(); });
             root.RegisterCallback<DetachFromPanelEvent>(e => { if (e.target == root) { Unobserve(); _refresh.Pause(); _visibility.Clear(); } });
             root.RegisterCallback<GeometryChangedEvent>(GeometryChanged);
@@ -67,8 +69,6 @@ namespace Thry.ThryEditor
                 _bounds = Rect.MinMaxRect(Mathf.Max(_bounds.xMin, viewport.xMin), Mathf.Max(_bounds.yMin, viewport.yMin),
                     Mathf.Min(_bounds.xMax, viewport.xMax), Mathf.Min(_bounds.yMax, viewport.yMax));
             }
-            // Refresh just before controls enter the viewport, including fast wheel scrolling.
-            _bounds.yMin -= 100; _bounds.yMax += 100;
             _focused = panel.focusController?.focusedElement as VisualElement;
             _captured = panel.GetCapturingElement(PointerId.mousePointerId) as VisualElement;
             _bodyVisible = _bounds.Overlaps(_root.worldBound) || ContainsActive(_root);
@@ -87,6 +87,54 @@ namespace Thry.ThryEditor
             || element == _captured || (_captured != null && element.Contains(_captured));
 
         internal bool IsOffscreen => _ready && !_bodyVisible;
+
+        // Previews must be inside the intersection of every nested scroll area.
+        // Unlike an editable field, a focused preview can suspend rendering.
+        internal static bool OnScreen(VisualElement element)
+        {
+            if (element.panel == null || !element.visible) return false;
+            Rect clip = element.worldBound;
+            if (!(clip.width > 0 && clip.height > 0)) return false;
+            for (var node = element; node != null; node = node.parent)
+            {
+                if (node.style.display == DisplayStyle.None || node.resolvedStyle.display == DisplayStyle.None ||
+                    node.resolvedStyle.visibility == Visibility.Hidden) return false;
+                if (!(node is ScrollView scroll)) continue;
+                var viewport = scroll.contentViewport.worldBound;
+                clip = Rect.MinMaxRect(Mathf.Max(clip.xMin, viewport.xMin), Mathf.Max(clip.yMin, viewport.yMin),
+                    Mathf.Min(clip.xMax, viewport.xMax), Mathf.Min(clip.yMax, viewport.yMax));
+                if (!(clip.width > 0 && clip.height > 0)) return false;
+            }
+            return element.panel.visualTree.worldBound.Overlaps(clip);
+        }
+
+        // Share the inspector's scroll and resize notifications. Resource owners
+        // also need an exit signal, when ordinary visual bindings stop running.
+        internal void WatchPreview(VisualElement element, Action<bool> visibility)
+        {
+            bool showing = false;
+            void Check()
+            {
+                bool next = OnScreen(element);
+                if (showing == next) return;
+                showing = next;
+                visibility(next);
+            }
+            void ObservePreview()
+            {
+                Changed += Check;
+                Check();
+            }
+            element.RegisterCallback<GeometryChangedEvent>(_ => Check());
+            element.RegisterCallback<AttachToPanelEvent>(e => { if (e.target == element) ObservePreview(); });
+            element.RegisterCallback<DetachFromPanelEvent>(e =>
+            {
+                if (e.target != element) return;
+                Changed -= Check;
+                showing = false;
+            });
+            if (element.panel != null) ObservePreview();
+        }
 
         internal bool Includes(VisualElement anchor)
         {

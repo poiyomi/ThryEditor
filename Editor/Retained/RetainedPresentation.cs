@@ -179,7 +179,7 @@ namespace Thry.ThryEditor
                 if (retained != null)
                 {
                     root.Add(retained);
-                    Track(retained, () => retained.SetEnabled(Model.CanEdit(property)));
+                    TrackVisible(retained, () => retained.SetEnabled(Model.CanEdit(property)));
                     return;
                 }
             }

@@ -22,6 +22,7 @@ namespace Thry.ThryEditor
             if((channels&~optionalChannels)==0)toggle=null;
             var levels=new RetainedMaskLevels(Model,texture,properties,channels,this,toggle!=null?optionalChannels:0,toggle);
             parent.Add(levels); TrackVisible(levels,levels.Synchronize);
+            _viewport?.WatchPreview(levels.PreviewArea, levels.VisibilityChanged);
         }
     }
     internal sealed class RetainedMaskLevels : VisualElement
@@ -43,6 +44,7 @@ namespace Thry.ThryEditor
         readonly MaskLevelsTrack input,output;
         readonly Toggle normalize,invert;
         readonly VisualElement previews;
+        internal VisualElement PreviewArea => previews;
         readonly Image before,after;
         readonly Button previewButton, bakeButton;
         int channel=-1;
@@ -265,12 +267,16 @@ namespace Thry.ThryEditor
             previews.style.display=showPreview?DisplayStyle.Flex:DisplayStyle.None;
             previewButton.tooltip=showPreview?"Hide mask previews":"Show original and adjusted masks";
             previewButton.EnableInClassList("thry-selected",showPreview);
-            if(showPreview) Render();
+            VisibilityChanged(showPreview);
+        }
+        internal void VisibilityChanged(bool showing)
+        {
+            if (showing) Render();
             else { before.image=null; after.image=null; preview.Dispose(); }
         }
         void Render()
         {
-            if(!showPreview)return;
+            if(!showPreview || !RetainedViewport.OnScreen(previews))return;
             var shown=values;
             if(shownChannels!=activeChannels)
             {

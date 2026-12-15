@@ -67,7 +67,7 @@ namespace Thry.ThryEditor
                 var caption = new Label { pickingMode = PickingMode.Ignore };
                 caption.AddToClassList("thry-rendering-caption"); caption.AddToClassList("thry-dropdown-caption");
                 renderingMode.Q(className: BasePopupField<string, string>.inputUssClassName)?.Insert(0, caption);
-                _fields.Track(caption, () => caption.text = RetainedText.Get(Model.Shader, "rendering", "Rendering"));
+                _fields.TrackVisible(caption, () => caption.text = RetainedText.Get(Model.Shader, "rendering", "Rendering"));
                 actionRow.Add(renderingMode);
             }
             var queueBox = new VisualElement(); queueBox.AddToClassList("thry-queue-field");
@@ -195,7 +195,7 @@ namespace Thry.ThryEditor
                 var lockText = new Label { pickingMode = PickingMode.Ignore };
                 button.Add(lockIcon); button.Add(lockText);
                 bool? drawnOpen = null;
-                _fields.Track(button, () =>
+                _fields.TrackVisible(button, () =>
                 {
                     bool locked = shader.IsLockedMaterial;
                     button.EnableInClassList("thry-lock-locked", locked); button.EnableInClassList("thry-lock-unlocked", !locked);
@@ -284,7 +284,27 @@ namespace Thry.ThryEditor
         private void AddPart(VisualElement parent, ShaderPart part, int depth)
         {
             var group = part as ShaderGroup;
-            if (group == null) { var p = part as ShaderProperty; if(p != null) parent.Add(_fields.Field(p)); return; }
+            if (group == null) { var p = part as ShaderProperty; if(p != null) parent.Add(_fields.SectionField(p)); return; }
+            AddGroup(parent, group, depth);
+        }
+
+        // Put the two size alternatives in the same spot after Randomize. Keep
+        // the original shader order for copying, presets and animation bindings.
+        private static IReadOnlyList<ShaderPart> DisplayOrder(ShaderGroup group)
+        {
+            if (group.MaterialProperty?.name != "s_start_GlitterPositionSize") return group.Children;
+            return group.Children.OrderBy(p => p.MaterialProperty?.name switch
+            {
+                "_GlitterFrequency" => 0,
+                "_GlitterRandomLocation" => 1,
+                "_GlitterRandomSize" => 2,
+                "_GlitterSize" or "_GlitterMinMaxSize" => 3,
+                _ => 4
+            }).ToArray();
+        }
+
+        private void AddGroup(VisualElement parent, ShaderGroup group, int depth, RetainedFlipbook loop = null)
+        {
             var root = new VisualElement { name = "section-" + group.PropertyIdentifier, userData = group }; root.AddToClassList("thry-section");
             bool positioning = group.Children.OfType<ShaderProperty>().Any(RetainedFields.HasDecalPositioning);
             root.EnableInClassList("thry-positioning-panel", positioning);
@@ -308,6 +328,16 @@ namespace Thry.ThryEditor
                 }
             var titleArea = new VisualElement { tooltip = group.TooltipText }; titleArea.AddToClassList("thry-section-title-area"); header.Add(titleArea);
             var title = new Label(SectionCaption(group)); title.AddToClassList("thry-section-title"); titleArea.Add(title);
+            string shortTitle = _fields.CompactSectionTitle(group);
+            void RefreshTitle()
+            {
+                string caption = SectionCaption(group);
+                if (loop != null) caption = loop.RangeTitle(caption);
+                else if (shortTitle != null && (group.MaterialProperty.name == "m_start_audioLink" || root.contentRect.width < 230))
+                    caption = shortTitle;
+                if (title.text != caption) title.text = caption;
+            }
+            if (shortTitle != null) root.RegisterCallback<GeometryChangedEvent>(_ => RefreshTitle());
             foreach (var entry in headerReferences)
                 _fields.DecorateHeaderAnimation(headerReferences.Count == 1 ? titleArea : entry.Key, entry.Value,
                     headerReferences.Count == 1 ? title : null);
@@ -333,7 +363,8 @@ namespace Thry.ThryEditor
                 renamed.style.display = Config.Instance.showAnimatedDotOnHeaders && hasRenamed ? DisplayStyle.Flex : DisplayStyle.None;
                 renamed.style.backgroundColor = Styles.AnimatedRenamedColor;
             });
-            var note=new Label();note.AddToClassList("thry-note");header.Add(note);_fields.Track(note,()=>{note.text=group.Note;note.style.display=Config.Instance.showNotes&&!string.IsNullOrEmpty(note.text)?DisplayStyle.Flex:DisplayStyle.None;});
+            var note=new Label();note.AddToClassList("thry-note");header.Add(note);_fields.TrackVisible(note,()=>{note.text=group.Note;note.style.display=Config.Instance.showNotes&&!string.IsNullOrEmpty(note.text)?DisplayStyle.Flex:DisplayStyle.None;}, header);
+            loop?.AddRangeSummary(header);
             var link = HeaderAction("link", RetainedText.Get(Model.Shader, "global_links", "Global links"), () => GlobalLinker.Popup(group)); link.AddToClassList("thry-global-link"); header.Add(link);
             _fields.TrackVisible(link, () => link.EnableInClassList("thry-linked", group.MaterialProperty != null && Model.Shader.Materials.Any(m => GlobalLinker.IsGloballyLinked(m, group.MaterialProperty.name))));
             var resources = new[] { group.Options.button_help, group.Options.button_video, group.Options.button_author };
@@ -394,14 +425,16 @@ namespace Thry.ThryEditor
             var children = new VisualElement(); children.AddToClassList("thry-section-content"); root.Add(children);
             bool built = false;
             _fields.TrackVisible(header, () => {
-                title.text = SectionCaption(group);
+                RefreshTitle();
                 if (!Config.Instance.showStarNextToNonDefaultProperties) changedDot.style.display = DisplayStyle.None;
                 else if (!Model.DeferSummaryRefresh)
                     changedDot.style.display = RetainedPropertyDefaults.HasChangedSection(Model.Shader, changedProperties) ? DisplayStyle.Flex : DisplayStyle.None;
             });
             Action update = () => {
                 bool category = depth != 0 || Model.Shader.FocusedCategory == null || group.MaterialProperty.name == Model.Shader.FocusedCategory;
-                root.style.display = category && group.RetainedVisible ? DisplayStyle.Flex : DisplayStyle.None;
+                bool shown = category && group.RetainedVisible;
+                root.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!shown) return;
                 root.EnableInClassList("thry-section-after-property", depth > 0 && !positioning && FollowsProperty(root));
                 root.EnableInClassList("thry-section-open", group.RetainedExpanded);
                 children.SetEnabled(group.RetainedChildrenEnabled && (group.Options.condition_enable == null || group.Options.condition_enable.Test()));
@@ -409,6 +442,11 @@ namespace Thry.ThryEditor
                 foldIcon.image = group.RetainedExpanded ? _expandedCaret : _collapsedCaret;
                 if (!group.RetainedExpanded || built) return;
                 built = true;
+                if (loop != null)
+                {
+                    loop.AddBounds(children);
+                    return;
+                }
                 if (RetainedPathing.CanBuild(group, Model))
                 {
                     children.Add(new RetainedPathing(Model, _fields, group,
@@ -434,12 +472,33 @@ namespace Thry.ThryEditor
                     presetName.RegisterValueChangedCallback(e => Model.Mutate("Section preset name", m => Presets.SetSectionPreset(m, group.MaterialProperty.name, e.newValue)));
                 }
                 _fields.AddDecalBake(children, group);
-                foreach (var child in group.Children)
+                if (extension == null && _fields.TryCompactSection(children, group,
+                    (container, child) => AddPart(container, child, depth + 1))) return;
+                var playback = RetainedFlipbook.Create(group, _fields);
+                var parts = DisplayOrder(group);
+                for (int i = 0; i < parts.Count; i++)
                 {
+                    var child = parts[i];
+                    if (playback != null && playback.Owns(child))
+                    {
+                        if (child == playback.Speed)
+                        {
+                            playback.AddPlayback(children);
+                            AddGroup(children, playback.Range, depth + 1, playback);
+                        }
+                        continue;
+                    }
                     // The positioning toolbar provides contextual guidance in place of the legacy banner.
                     if (positioning && child is ShaderProperty help && help.Content.text.Contains("Raycast")
                         && help.MyShader.GetPropertyAttributes(help.ShaderPropertyIndex).Any(a => new DrawerAttribute(a).Name == "Helpbox")) continue;
                     if (extension != null && SectionExtensions.IsHidden(sectionName, child.MaterialProperty?.name)) continue;
+                    if (i + 1 < parts.Count && child is ShaderProperty first && parts[i + 1] is ShaderProperty second &&
+                        (extension == null || !SectionExtensions.IsHidden(sectionName, second.MaterialProperty?.name)) &&
+                        (playback == null || !playback.Owns(second)) && _fields.TryAddPair(children, first, second))
+                    {
+                        i++;
+                        continue;
+                    }
                     AddPart(children,child,depth+1);
                 }
             };

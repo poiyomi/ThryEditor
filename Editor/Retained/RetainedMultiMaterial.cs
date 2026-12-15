@@ -88,7 +88,7 @@ namespace Thry.ThryEditor
             };
             Func<Material[]> affected = () => property.MaterialProperty.targets.OfType<Material>()
                 .Where(m => Model.Shader.Materials.Contains(m) && m.HasProperty(property.MaterialProperty.name)).Distinct().ToArray();
-            Track(root, () => {
+            TrackVisible(root, () => {
                 // Fields and texture labels are created after decorators. Attach to their own
                 // caption on the next refresh; never insert rows into component/value layouts.
                 if (caption == null)

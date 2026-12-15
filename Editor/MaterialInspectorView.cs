@@ -349,7 +349,8 @@ namespace Thry.ThryEditor
             var indices = new Dictionary<VisualElement, int>();
             foreach (var row in this.Query<VisualElement>(className: "thry-property-row").ToList())
             {
-                if (!banded)
+                // A pair uses one band when side by side, two when stacked.
+                if (!banded || row.ClassListContains("thry-skip-band"))
                 {
                     row.RemoveFromClassList("thry-row-alt");
                     continue;

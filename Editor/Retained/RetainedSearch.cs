@@ -46,6 +46,8 @@ namespace Thry.ThryEditor
         readonly List<PendingField> _pendingBuild = new List<PendingField>();
         readonly List<VisualElement> _rows = new List<VisualElement>();
         readonly IVisualElementScheduledItem _buildSchedule;
+        readonly RetainedViewport _viewport;
+        bool _typing;
         VisualElement _firstResult;
         Label _pressed;
         Vector2 _pressPosition;
@@ -81,7 +83,6 @@ namespace Thry.ThryEditor
             _results = new VisualElement(); _results.AddToClassList("thry-search-matches"); _results.AddToClassList("thry-material-controls"); Add(_results);
             _results.RegisterCallback<GeometryChangedEvent>(e => {
                 _buildNeedsScan = true;
-                if (_pendingBuild.Count > 0 && _buildSchedule.isActive) _buildSchedule.ExecuteLater(0);
                 AlignColumns();
                 if (_anchorPending) schedule.Execute(RestoreScrollAnchor).StartingIn(1);
             });
@@ -89,20 +90,22 @@ namespace Thry.ThryEditor
             _results.RegisterCallback<MouseDownEvent>(e => { if (_pressSwallowed && e.button == 0 && e.target == _pressed) e.StopPropagation(); }, TrickleDown.TrickleDown);
             _results.RegisterCallback<PointerMoveEvent>(DragLink, TrickleDown.TrickleDown);
             _results.RegisterCallback<PointerUpEvent>(ReleaseLink, TrickleDown.TrickleDown);
-            _buildSchedule = schedule.Execute(BuildNext).Every(80); _buildSchedule.Pause();
+            _buildSchedule = schedule.Execute(BuildNext).Every(16); _buildSchedule.Pause();
+            _viewport = new RetainedViewport(_results, RequestBuild);
             RegisterCallback<AttachToPanelEvent>(e => {
                 _scroll = GetFirstAncestorOfType<ScrollView>();
-                if (_scroll != null) _scroll.verticalScroller.valueChanged += Scrolled;
             });
             RegisterCallback<DetachFromPanelEvent>(e => {
                 Observe(null); _buildSchedule.Pause();
-                if (_scroll != null) _scroll.verticalScroller.valueChanged -= Scrolled;
                 _scroll = null;
             });
             style.display = DisplayStyle.None;
         }
-        void Scrolled(float value) { if (_pendingBuild.Count > 0 && _buildSchedule.isActive) _buildSchedule.ExecuteLater(0); }
-        internal void PauseBuild() { _buildSchedule.Pause(); _anchorPending = false; }
+        void RequestBuild()
+        {
+            if (!_typing && _pendingBuild.Count > 0 && panel != null) _buildSchedule.ExecuteLater(0);
+        }
+        internal void PauseBuild() { _typing = true; _buildSchedule.Pause(); _anchorPending = false; }
         internal void Invalidate() => InvalidateState();
         internal void RefreshLanguage()
         {
@@ -112,7 +115,7 @@ namespace Thry.ThryEditor
         }
         void BuildNext()
         {
-            if (panel == null) return;
+            if (_typing || !RetainedViewport.OnScreen(_results)) { _buildSchedule.Pause(); return; }
             if (_anchorPending && (_anchorScroll?.panel == null || Mathf.Abs(_anchorScroll.scrollOffset.y - _anchorOffset) > 1))
                 _anchorPending = false;
             // Hydrate only controls near the visible Inspector viewport. Retain
@@ -134,7 +137,7 @@ namespace Thry.ThryEditor
             // thousands of offscreen placeholders on every scheduled check.
             Rect resultBounds = _results.worldBound;
             if (!_buildNeedsScan && _idlePendingCount == _pendingBuild.Count
-                && _idleViewport == viewport && _idleResultsBounds == resultBounds) return;
+                && _idleViewport == viewport && _idleResultsBounds == resultBounds) { _buildSchedule.Pause(); return; }
             HydrationScanCount++;
             viewport.yMin -= 400; viewport.yMax += 400;
             double start = EditorApplication.timeSinceStartup;
@@ -159,8 +162,9 @@ namespace Thry.ThryEditor
             if (_anchorPending) schedule.Execute(RestoreScrollAnchor).StartingIn(1);
             _buildNeedsScan = count > 0;
             _idleViewport = visibleViewport; _idleResultsBounds = resultBounds; _idlePendingCount = _pendingBuild.Count;
-            _buildSchedule.Every(count > 0 ? 16 : 40);
-            if (_pendingBuild.Count == 0) _buildSchedule.Pause();
+            // A scroll, resize or layout change wakes the next batch. No polling
+            // while all remaining placeholders are outside the build window.
+            if (count == 0 || _pendingBuild.Count == 0) _buildSchedule.Pause();
         }
         // New results have no layout yet, so the first screen is taken in order instead of waiting for one.
         void BuildFirst()
@@ -300,6 +304,8 @@ namespace Thry.ThryEditor
 
         internal void Refresh(RetainedMaterialModel model, string query)
         {
+            bool resume = _typing;
+            _typing = false;
             query = query ?? "";
             if (model == null || string.IsNullOrWhiteSpace(query))
             {
@@ -326,7 +332,7 @@ namespace Thry.ThryEditor
             style.display = DisplayStyle.Flex;
             int stamp = StateStamp(model.Shader);
             if (!modelChanged && !queryChanged && !_stateInvalid && stamp == _stateStamp && !model.Shader.IsInAnimationMode)
-            { if (_pendingBuild.Count > 0) _buildSchedule.Resume(); return; }
+            { if (resume) RequestBuild(); return; }
             _buildNeedsScan = true;
             EnsureMetadata(model.Shader);
             var matches = FindMatches(model.Shader, query);
@@ -334,14 +340,14 @@ namespace Thry.ThryEditor
             // their identities instead of formatting thousands of row identifiers
             // into a temporary string whenever a material's value changes.
             if (!modelChanged && _signature == query && _matchedMetadata != null && _matchedMetadata.SequenceEqual(matches))
-            { _stateStamp = stamp; _stateInvalid = false; if (_pendingBuild.Count > 0) _buildSchedule.Resume(); return; }
+            { _stateStamp = stamp; _stateInvalid = false; RequestBuild(); return; }
             if (!modelChanged && !queryChanged && IsEditingResult()) return;
             _stateStamp = stamp; _stateInvalid = false; ResultBuildCount++;
             _buildNeedsScan = true;
             _buildSchedule.Pause(); _pendingBuild.Clear(); _rows.Clear(); _firstResult = null; _anchorPending = false;
             _results.Clear();
             _model = model; _revision = model.Shader.RetainedRevision; _query = query; _signature = query; _matchedMetadata = matches;
-            _fields = new RetainedFields(model, _view);
+            _fields = new RetainedFields(model, _view, _viewport);
             MatchCount = matches.Count(m => m.Band != HiddenBand);
             string filters = DescribeFilters(query);
             _summary.text = string.Format(MatchCount == 1 ? T("property_count_one", "{0} property") : T("property_count", "{0} properties"), MatchCount) + (filters.Length == 0 ? "" : " · " + filters);
@@ -430,7 +436,7 @@ namespace Thry.ThryEditor
                 }});
             }
             BuildFirst();
-            if (_pendingBuild.Count > 0) { _buildSchedule.Every(16); _buildSchedule.Resume(); }
+            RequestBuild();
             _results.schedule.Execute(AlignColumns).StartingIn(0);
         }
         bool IsEditingResult()

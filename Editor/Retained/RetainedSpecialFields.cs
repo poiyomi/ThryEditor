@@ -20,19 +20,78 @@ namespace Thry.ThryEditor
             if (property.MaterialProperty.GetPropertyType() == UnityEngine.Rendering.ShaderPropertyType.Int) return material.GetInteger(property.MaterialProperty.name);
             return (int)material.GetFloat(property.MaterialProperty.name);
         }
+        private void TrackVectorPreview(VisualElement control, ShaderProperty property)
+        {
+            Vector4? previous = null;
+            TrackVisible(control, () =>
+            {
+                control.SetEnabled(Model.CanEdit(property));
+                var value = property.MaterialProperty.vectorValue;
+                if (previous.HasValue && previous.Value.Equals(value)) return;
+                previous = value;
+                control.MarkDirtyRepaint();
+            });
+        }
+
+        private void AddVectorSlider(VisualElement parent, ShaderProperty property, int component, float min, float max)
+        {
+            var slider = new Slider(min, max) { showInputField = true, name = "component-slider-" + component };
+            parent.Add(slider);
+            DefaultTick(slider, property, min, max, component: component);
+            TrackVisible(slider, () => SynchronizeValue(slider, property.MaterialProperty.vectorValue[component],
+                Model.Shader.Materials.Where(m => m.HasProperty(property.MaterialProperty.name))
+                    .Select(m => m.GetVector(property.MaterialProperty.name)[component]).Distinct().Skip(1).Any()));
+            slider.RegisterValueChangedCallback(e => Model.VectorComponent(property, component, e.newValue));
+        }
+
+        // The enclosing header already names this vector. Give its four
+        // components the same label column as other properties at this depth.
+        private VisualElement SectionSliders(ShaderProperty property, string[] args, bool bands)
+        {
+            var captions = bands ? new[] { CompactText("bass", args[0]), CompactText("low_mid", args[3]),
+                CompactText("high_mid", args[6]), CompactText("treble", args[9]) } :
+                new[] { CompactText("direction", "Direction (°)"), CompactText("amplitude", "Amplitude"),
+                CompactText("wavelength", "Wavelength"), CompactText("speed_factor", "Speed ×") };
+            return BuildField(property, captionOverride: captions[0], customInput: first =>
+            {
+                var root = first.parent.parent;
+                if (bands) root.AddToClassList("thry-band-sliders");
+                var labels = new Label[captions.Length];
+                for (int i = 0; i < captions.Length; i++)
+                {
+                    var input = first;
+                    if (i != 0) root.Add(Row(captions[i], out input));
+                    labels[i] = input.parent.Q<Label>(className: "thry-property-label");
+                    if (i != 0) labels[i].tooltip = args[3 * i];
+                    AddVectorSlider(input, property, i, DrawerAttribute.Number(args[3 * i + 1]), DrawerAttribute.Number(args[3 * i + 2]));
+                }
+                root.RegisterCallback<GeometryChangedEvent>(_ =>
+                {
+                    float widest = 0;
+                    foreach (var label in labels)
+                        widest = Mathf.Max(widest, Measure(label, label.text) + label.resolvedStyle.paddingRight);
+                    // Keep room for the numeric input and a draggable track on narrow inspectors.
+                    bool compact = root.contentRect.width < widest + 104;
+                    root.EnableInClassList("thry-wave-compact", compact);
+                    float width = Mathf.Clamp(widest + 1, 0, Mathf.Max(0, root.contentRect.width - (compact ? 68 : 104)));
+                    foreach (var label in labels) label.style.minWidth = width;
+                });
+            });
+        }
+
         partial void SpecialFields(VisualElement parent, ShaderProperty property, DrawerAttribute[] attributes, ref bool handled)
         {
             if(property is InstancingProperty || property is DSGIProperty)
             {
                 bool instancing=property is InstancingProperty;var field=new Toggle();MixedDash(field);parent.Add(field);
                 Func<Material,bool> read=m=>instancing?m.enableInstancing:m.doubleSidedGI;
-                Track(field,()=>SynchronizeValue(field,read(Model.Shader.Materials[0]),Model.Shader.Materials.Select(read).Distinct().Skip(1).Any()));
+                TrackVisible(field,()=>SynchronizeValue(field,read(Model.Shader.Materials[0]),Model.Shader.Materials.Select(read).Distinct().Skip(1).Any()));
                 field.RegisterValueChangedCallback(e=>Model.Mutate(property.Content.text,m=>{if(instancing)m.enableInstancing=e.newValue;else m.doubleSidedGI=e.newValue;}));handled=true;return;
             }
             if(property is GIProperty)
             {
                 var field=new DropdownField(GIProperty.lightmapEmissiveStrings.Select(c=>c.text).ToList(),0);_view.UseInspectorMenu(field);parent.Add(field);
-                Track(field,()=>{int value=(int)(Model.Shader.Materials[0].globalIlluminationFlags&MaterialGlobalIlluminationFlags.AnyEmissive);int index=Array.IndexOf(GIProperty.lightmapEmissiveValues,value);SynchronizeValue(field,index<0?"—":field.choices[index],Model.Shader.Materials.Select(m=>m.globalIlluminationFlags&MaterialGlobalIlluminationFlags.AnyEmissive).Distinct().Skip(1).Any());});
+                TrackVisible(field,()=>{int value=(int)(Model.Shader.Materials[0].globalIlluminationFlags&MaterialGlobalIlluminationFlags.AnyEmissive);int index=Array.IndexOf(GIProperty.lightmapEmissiveValues,value);SynchronizeValue(field,index<0?"—":field.choices[index],Model.Shader.Materials.Select(m=>m.globalIlluminationFlags&MaterialGlobalIlluminationFlags.AnyEmissive).Distinct().Skip(1).Any());});
                 field.RegisterValueChangedCallback(e=>{if(field.index>=0)Model.Mutate("Global Illumination",m=>{m.globalIlluminationFlags=(MaterialGlobalIlluminationFlags)GIProperty.lightmapEmissiveValues[field.index];GIProperty.FixupEmissiveFlag(m);});});handled=true;return;
             }
             foreach (var attribute in attributes)
@@ -42,7 +101,7 @@ namespace Thry.ThryEditor
                     case "Vector3Slider":
                         var vectorSliderLabels = property.Content.text.Split('|');
                         var vectorSliderLabel = parent.parent.Q<Label>(className: "thry-property-label");
-                        Track(vectorSliderLabel, () => vectorSliderLabel.text = RetainedMaterialBody.SectionCaption(property).Split('|')[0]);
+                        TrackVisible(vectorSliderLabel, () => vectorSliderLabel.text = RetainedMaterialBody.SectionCaption(property).Split('|')[0]);
                         Vector(parent, property, new[] { "X", "Y", "Z" });
                         VisualElement lengthInput;
                         parent.parent.parent.Add(Row(vectorSliderLabels.Length > 1 ? vectorSliderLabels[1] : "Length", out lengthInput));
@@ -50,12 +109,13 @@ namespace Thry.ThryEditor
                         float lengthMax = attribute.Args.Length > 1 ? DrawerAttribute.Number(attribute.Args[1]) : 1;
                         bool unboundedLength = attribute.Args.Length > 2 && DrawerAttribute.Number(attribute.Args[2]) == 1;
                         var lengthSlider = new Slider(lengthMin, lengthMax) { name = "value-" + property.MaterialProperty.name + "-length" };
+                        DefaultTick(lengthSlider, property, lengthMin, lengthMax, component: 3);
                         lengthInput.style.flexDirection = FlexDirection.Row; lengthInput.style.alignItems = Align.Center;
                         lengthSlider.style.flexGrow = 1; lengthSlider.style.flexShrink = 1; lengthSlider.style.minWidth = 0;
                         var lengthNumber = new FloatField { name = "component-3" };
                         lengthNumber.AddToClassList("thry-vector-length-number");
                         lengthInput.Add(lengthSlider); lengthInput.Add(lengthNumber);
-                        Track(lengthSlider, () =>
+                        TrackVisible(lengthSlider, () =>
                         {
                             float length = property.MaterialProperty.vectorValue.w;
                             bool mixed = Model.Shader.Materials.Where(m => m.HasProperty(property.MaterialProperty.name)).Select(m => m.GetVector(property.MaterialProperty.name).w).Distinct().Skip(1).Any();
@@ -90,9 +150,7 @@ namespace Thry.ThryEditor
                             var componentLabel = new Label(args[n]) { tooltip = args[n] }; componentLabel.AddToClassList("thry-special-component-label");
                             group.Add(componentLabel); parent.Add(group);
                             if(pairs) MinMax(group,property,component*2,DrawerAttribute.Number(args[n+1]),DrawerAttribute.Number(args[n+2]));
-                            else { var slider=new Slider(DrawerAttribute.Number(args[n+1]),DrawerAttribute.Number(args[n+2])) { showInputField=true, name="component-slider-"+component }; group.Add(slider);
-                                Track(slider,()=>SynchronizeValue(slider,property.MaterialProperty.vectorValue[component],Model.Shader.Materials.Where(m=>m.HasProperty(property.MaterialProperty.name)).Select(m=>m.GetVector(property.MaterialProperty.name)[component]).Distinct().Skip(1).Any()));
-                                slider.RegisterValueChangedCallback(e=>Model.VectorComponent(property,component,e.newValue)); }
+                            else AddVectorSlider(group, property, component, DrawerAttribute.Number(args[n+1]), DrawerAttribute.Number(args[n+2]));
                         }
                         handled=true; return;
                     case "ButtonVector": case "Vector4Toggles":
@@ -119,7 +177,7 @@ namespace Thry.ThryEditor
                                     p.vectorValue = v;
                                 }, true);
                             }) { text=label, name="vector-button-"+index }; button.style.flexGrow=1;
-                            Track(button, () =>
+                            TrackVisible(button, () =>
                             {
                                 bool mixed = !unavailable && property.MaterialProperty.targets.OfType<Material>().Select(m => isOn(m.GetVector(property.MaterialProperty.name)[index])).Distinct().Skip(1).Any();
                                 button.SetEnabled(!unavailable && Model.CanEdit(property));
@@ -146,7 +204,7 @@ namespace Thry.ThryEditor
                             // The authored label is a UV coordinate; the grid reads it as row and column.
                             if(tiles) { string defaultLabel = Drawers.TileLabelUtility.FormatTileLabel(attribute.Args[i]);
                                 var button=new Button(()=>{if(!Model.CanEdit(target)) return; Model.Number(target,target.MaterialProperty.hasMixedValue||target.MaterialProperty.GetNumber()<=.5f?1:0); if (!Drawers.TileLabelUtility.IsUdimProperty(target.MaterialProperty.name)) foreach(var id in ids) { ShaderProperty linked; if(Model.Shader.PropertyDictionary.TryGetValue(id,out linked)) linked.SetAnimated(target.IsAnimated,target.IsRenaming); }}) {text=defaultLabel,name="tile-"+target.MaterialProperty.name}; button.style.flexGrow=1;
-                                Track(button,()=>{button.SetEnabled(Model.CanEdit(target));button.EnableInClassList("thry-selected",target.MaterialProperty.GetNumber()>.5f&&!target.MaterialProperty.hasMixedValue); button.EnableInClassList("thry-tile-mixed",target.MaterialProperty.hasMixedValue); button.text = Drawers.TileLabelUtility.GetTileLabel(Model.Owners(target).FirstOrDefault(), target.MaterialProperty.name) ?? defaultLabel;});
+                                TrackVisible(button,()=>{button.SetEnabled(Model.CanEdit(target));button.EnableInClassList("thry-selected",target.MaterialProperty.GetNumber()>.5f&&!target.MaterialProperty.hasMixedValue); button.EnableInClassList("thry-tile-mixed",target.MaterialProperty.hasMixedValue); button.text = Drawers.TileLabelUtility.GetTileLabel(Model.Owners(target).FirstOrDefault(), target.MaterialProperty.name) ?? defaultLabel;});
                                 if (Drawers.TileLabelUtility.IsUdimProperty(target.MaterialProperty.name))
                                 {
                                     button.tooltip = Drawers.TileLabelUtility.ROW_TOOLTIP;
@@ -172,19 +230,19 @@ namespace Thry.ThryEditor
                                 }
                                 multi.Add(button); }
                             else if(attribute.Args[0]=="1"||attribute.Args[0].Equals("true",StringComparison.OrdinalIgnoreCase))
-                            { var toggle=new Toggle(); MixedDash(toggle); Bind(toggle,target,p=>p.GetNumber()==1,(p,v)=>p.SetNumber(v?1:0));Track(toggle,()=>toggle.SetEnabled(Model.CanEdit(target)));multi.Add(toggle); }
+                            { var toggle=new Toggle(); MixedDash(toggle); Bind(toggle,target,p=>p.GetNumber()==1,(p,v)=>p.SetNumber(v?1:0));TrackVisible(toggle,()=>toggle.SetEnabled(Model.CanEdit(target)));multi.Add(toggle); }
                             else { var number=new FloatField(); Bind(number,target,p=>p.GetNumber(),(p,v)=>p.SetNumber(v)); multi.Add(number); }
                         }
                         handled=true; return;
                     case "ByteSlider": case "ByteBitField":
                         parent.parent.style.alignItems = Align.FlexStart;
                         parent.parent.Q<Label>(className:"thry-property-label").style.marginTop = 3;
-                        if(attribute.Name=="ByteSlider") { var range=property.MaterialProperty.rangeLimits;var slider=new SliderInt((int)range.x,(int)range.y) {showInputField=true}; Bind(slider,property,p=>(int)p.GetNumber(),(p,v)=>p.SetNumber(v)); parent.Add(slider); }
+                        if(attribute.Name=="ByteSlider") { var range=property.MaterialProperty.rangeLimits;var slider=new SliderInt((int)range.x,(int)range.y) {showInputField=true}; DefaultTick(slider, property, slider.lowValue, slider.highValue); Bind(slider,property,p=>(int)p.GetNumber(),(p,v)=>p.SetNumber(v)); parent.Add(slider); }
                         var bits=new Foldout {text="Bits",value=false,name="byte-bits-"+property.MaterialProperty.name};bits.AddToClassList("thry-bit-options");parent.Add(bits);
                         RetainedUiState.Bind(bits, SectionLock.GetSourceShader(property.MyShader).name, bits.name);
                         var bitrow=new VisualElement();bitrow.AddToClassList("thry-bit-row");bits.Add(bitrow);
                         for(int bit=7;bit>=0;bit--) { int mask=1<<bit; var toggle=new Toggle(bit.ToString()) {name="byte-bit-"+bit,tooltip="Bit "+bit+" · value "+mask};toggle.AddToClassList("thry-bit-cell"); MixedDash(toggle);
-                            Track(toggle,()=>SynchronizeValue(toggle,(Mathf.Clamp((int)property.MaterialProperty.GetNumber(),0,255)&mask)!=0,property.MaterialProperty.targets.OfType<Material>().Select(m=>(Mathf.Clamp(ReadBitValue(m,property),0,255)&mask)!=0).Distinct().Skip(1).Any()));
+                            TrackVisible(toggle,()=>SynchronizeValue(toggle,(Mathf.Clamp((int)property.MaterialProperty.GetNumber(),0,255)&mask)!=0,property.MaterialProperty.targets.OfType<Material>().Select(m=>(Mathf.Clamp(ReadBitValue(m,property),0,255)&mask)!=0).Distinct().Skip(1).Any()));
                             toggle.RegisterValueChangedCallback(e=>Model.Edit(property,p=>{int value=Mathf.Clamp((int)p.GetNumber(),0,255);p.SetNumber(e.newValue?value|mask:value&~mask);},true)); bitrow.Add(toggle); }
                         handled=true; return;
                     case "Curve4":
@@ -195,7 +253,7 @@ namespace Thry.ThryEditor
                             for (int axis = 0; axis < 4; axis++) if ((mask & (1 << axis)) != 0) owned[axis] = value[axis];
                             p.vectorValue = owned;
                         },true),mask=>curveGesture.Begin(mask),curveGesture.Cancel,curveGesture.End);
-                        parent.Add(curve); Track(curve,()=> { curve.SetEnabled(Model.CanEdit(property)); curve.MarkDirtyRepaint(); });
+                        parent.Add(curve); TrackVectorPreview(curve, property);
                         BindProperty(curve, property, menu => {
                             menu.AddSeparator("");
                             foreach (var preset in Curve4Presets)
@@ -223,7 +281,7 @@ namespace Thry.ThryEditor
                             }
                             p.vectorValue = owned;
                         },true),attribute.Args,handle=>rampGesture.Begin((1<<handle)|(1<<(handle+2))),rampGesture.Cancel,rampGesture.End);
-                        parent.Add(ramp); Track(ramp,()=> { ramp.SetEnabled(Model.CanEdit(property)); ramp.MarkDirtyRepaint(); });
+                        parent.Add(ramp); TrackVectorPreview(ramp, property);
                         ComponentInputs(parent,property,new[]{"V0","V1","T0","T1"},0,(index,value)=>
                         {
                             if(index>=2) value=attribute.Args.Any(a=>a.Equals(index==2?"unclampedZ":"unclampedW",StringComparison.OrdinalIgnoreCase))?Mathf.Max(0,value):Mathf.Clamp01(value);
@@ -234,7 +292,7 @@ namespace Thry.ThryEditor
                         var names=Enum.GetNames(type); int allBits=names.Length>=32?-1:(1<<names.Length)-1;
                         var choices=new[]{"Nothing","Everything"}.Concat(names).ToArray(); var maskButton=new Button(); parent.Add(maskButton);
                         maskButton.AddToClassList("thry-mask-picker");
-                        Track(maskButton,()=>{int value=(int)property.MaterialProperty.GetNumber();string selected=string.Join(", ",names.Where((s,i)=>(value&(1<<i))!=0));maskButton.text=property.MaterialProperty.hasMixedValue?MixedDropdownText:value==allBits?"Everything":string.IsNullOrEmpty(selected)?"Nothing":selected;maskButton.tooltip=maskButton.text;});
+                        TrackVisible(maskButton,()=>{int value=(int)property.MaterialProperty.GetNumber();string selected=string.Join(", ",names.Where((s,i)=>(value&(1<<i))!=0));maskButton.text=property.MaterialProperty.hasMixedValue?MixedDropdownText:value==allBits?"Everything":string.IsNullOrEmpty(selected)?"Nothing":selected;maskButton.tooltip=maskButton.text;});
                         maskButton.clicked+=()=>_view.ShowMenu(maskButton.worldBound,choices.Select(n=>new GUIContent(n)).ToArray(),Enumerable.Range(0,choices.Length).Where(i=>i==0?property.MaterialProperty.GetNumber()==0:i==1?(int)property.MaterialProperty.GetNumber()==allBits:((int)property.MaterialProperty.GetNumber()&(1<<(i-2)))!=0).ToArray(),i=>
                         {
                             if(i<2) { Model.Number(property,i==0?0:allBits); return; }
@@ -270,7 +328,7 @@ namespace Thry.ThryEditor
                         spawn.style.marginLeft = 0; spawn.style.marginRight = 0;
                         bool prefabFound = findPrefab() != null;
                         spawn.tooltip = prefabFound ? spawnLabel : "Prefab not found.";
-                        Track(spawn, () => spawn.SetEnabled(prefabFound && Model.CanEdit(property)));
+                        TrackVisible(spawn, () => spawn.SetEnabled(prefabFound && Model.CanEdit(property)));
                         parent.Add(spawn); handled=true; return;
                     case "PoiFitBounds":
                         var fitCaption = parent.parent.Q<Label>(className: "thry-property-label");
@@ -472,7 +530,7 @@ namespace Thry.ThryEditor
                 }
                 if (bit % columns == columns - 1 || bit == bits - 1) end.AddToClassList("thry-bit-grid-end");
             }
-            Track(grid, () =>
+            TrackVisible(grid, () =>
             {
                 labels.Update(property.MaterialProperty.targets, Model.Renderers);
                 var materials = property.MaterialProperty.targets.OfType<Material>().Where(m => m != null && m.HasProperty(name)).ToArray();
@@ -511,7 +569,7 @@ namespace Thry.ThryEditor
                     p.vectorValue=v;
                 },true),mask=>gesture.Begin(mask<<component),gesture.Cancel,gesture.End);
             parent.Add(slider);
-            Track(slider,()=>{slider.SetEnabled(Model.CanEdit(property));
+            TrackVisible(slider,()=>{slider.SetEnabled(Model.CanEdit(property));
                 slider.Mixed=property.MaterialProperty.targets.OfType<Material>().Select(m=>{var value=m.GetVector(property.MaterialProperty.name);return new Vector2(value[component],value[component+1]);}).Distinct().Skip(1).Any();
                 slider.Refresh();});
             ComponentInputs(parent,property,new[]{"Min","Max"},component,(index,value)=>Model.Edit(property,p=>
@@ -527,7 +585,7 @@ namespace Thry.ThryEditor
             {
                 int index=start+i; var field=new FloatField(labels[i]) { name="component-"+index }; field.AddToClassList("thry-component");
                 field.style.flexGrow=1; field.style.flexBasis=0; field.style.minWidth=0;
-                Track(field,()=>SynchronizeValue(field,property.MaterialProperty.vectorValue[index],property.MaterialProperty.targets.OfType<Material>().Select(m=>m.GetVector(property.MaterialProperty.name)[index]).Distinct().Skip(1).Any()));
+                TrackVisible(field,()=>SynchronizeValue(field,property.MaterialProperty.vectorValue[index],property.MaterialProperty.targets.OfType<Material>().Select(m=>m.GetVector(property.MaterialProperty.name)[index]).Distinct().Skip(1).Any()));
                 var gesture = new RetainedPropertyGesture(Model, property);
                 gesture.Attach(field, () => 1 << index);
                 field.RegisterValueChangedCallback(e=> { if (!gesture.Cancelling) write(index,e.newValue); });

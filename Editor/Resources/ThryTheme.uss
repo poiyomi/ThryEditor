@@ -887,6 +887,11 @@
     margin: 0 0 0 var(--thry-space-6);
 }
 
+.thry-material-controls .thry-wave-compact .unity-base-slider .unity-base-text-field {
+    width: 36px;
+    margin-left: var(--thry-space-4);
+}
+
 .thry-material-controls .unity-base-slider__drag-container {
     margin: 0 var(--thry-space-4);
     min-height: var(--thry-control-height);
@@ -10317,3 +10322,1149 @@
     opacity: 0.45;
 }
 
+.thry-slider-default {
+    position: absolute;
+    width: 2px;
+    height: 7px;
+    top: -2px;
+    translate: -50% 0;
+    border-radius: 1px;
+    background-color: var(--thry-muted-color);
+}
+
+.thry-asset-resolution {
+    margin-left: var(--thry-space-6);
+    flex-shrink: 0;
+    font-size: var(--thry-type-small);
+    color: var(--thry-muted-color);
+    -unity-text-align: middle-right;
+}
+
+.thry-texture-value-compact .thry-asset-resolution { margin-right: var(--thry-space-4); }
+.thry-texture-hide-resolution .thry-asset-resolution { display: none; }
+.thry-texture-value-short .thry-flipbook-texture .thry-asset-size { display: none; }
+.thry-texture-value-short .thry-flipbook-texture .thry-asset-resolution { margin-right: var(--thry-space-4); }
+
+.thry-flipbook-timing, .thry-flipbook-pair {
+    flex-direction: row;
+    align-items: center;
+}
+.thry-flipbook-timing > .unity-base-field, .thry-flipbook-pair > .thry-property {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+.thry-flipbook-readout {
+    flex-shrink: 1;
+    margin-left: var(--thry-space-6);
+    font-size: var(--thry-type-small);
+    color: var(--thry-monokai-cyan);
+    -unity-text-align: middle-right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.thry-section-header > .thry-flipbook-readout {
+    color: var(--thry-value-color);
+    margin-right: var(--thry-space-4);
+}
+.thry-flipbook-pair > .thry-flipbook-second {
+    margin-left: var(--thry-space-6);
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 32%;
+}
+
+.thry-property-row.thry-field-pair {
+    margin: 0;
+    min-height: 0;
+}
+
+.thry-field-pair > .thry-components > .thry-property {
+    flex-basis: 0;
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.thry-field-pair > .thry-components .thry-property-label {
+    color: var(--thry-muted-color);
+}
+
+.thry-toggle-pair > .thry-components > .thry-pair-first {
+    flex-grow: 0;
+}
+
+.thry-toggle-pair > .thry-components .thry-property-row {
+    flex-direction: row-reverse;
+}
+
+.thry-toggle-pair > .thry-components .thry-property-value {
+    width: 17px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-right: var(--thry-space-2);
+}
+
+.thry-toggle-pair > .thry-components .thry-property-label {
+    flex-basis: 0;
+    min-width: 0;
+    flex-grow: 1;
+    color: var(--thry-caption-color);
+}
+
+/* Group related material fields without replacing their drawers. */
+.thry-table-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 22px;
+}
+.thry-table-label, .thry-face-caption {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    color: var(--thry-caption-color);
+    -unity-text-align: middle-center;
+}
+.thry-table-head {
+    min-height: 18px;
+}
+.thry-table-head .thry-table-label, .thry-mask-filter .thry-table-label {
+    color: var(--thry-muted-color);
+    font-size: 11px;
+}
+.thry-table-cell {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin: 0 2px;
+}
+.thry-table-cell .thry-property-value {
+    flex-basis: 0;
+    min-width: 0;
+}
+.thry-face-table .thry-table-row {
+    min-height: 24px;
+}
+.thry-face-table .thry-table-head {
+    min-height: 19px;
+}
+.thry-face-table .thry-pack-index {
+    width: 18px;
+    flex-basis: auto;
+    flex-grow: 0;
+}
+.thry-face-table .thry-table-label {
+    -unity-font-style: bold;
+}
+.thry-face-table .thry-pack-0 { color: var(--thry-channel-r-color); }
+.thry-face-table .thry-pack-1 { color: var(--thry-channel-g-color); }
+.thry-face-table .thry-pack-2 { color: var(--thry-channel-b-color); }
+.thry-face-table .thry-pack-3 { color: var(--thry-channel-a-color); }
+.thry-face-table .unity-base-popup-field__input {
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+}
+.thry-face-table .unity-base-popup-field__text,
+.thry-face-table .thry-face-code,
+.thry-face-small .unity-base-popup-field__arrow {
+    display: none;
+}
+.thry-face-table .unity-base-popup-field__arrow {
+    width: 9px;
+    margin: 0;
+}
+.thry-face-caption {
+    color: var(--thry-muted-color);
+    font-size: 11px;
+}
+.thry-face-table .thry-face-restricted .unity-base-popup-field__input {
+    background-color: var(--thry-selection-background);
+}
+.thry-face-restricted .thry-face-caption {
+    color: var(--thry-value-color);
+}
+.thry-face-pair {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+.thry-face-wrap > .thry-table-row {
+    flex-direction: column;
+    align-items: stretch;
+}
+.thry-face-wrap .thry-face-pair {
+    flex-basis: auto;
+    flex-grow: 0;
+}
+.thry-face-wrap .thry-table-head, .thry-face-wrap .thry-pack-index {
+    display: none;
+}
+.thry-face-wrap .thry-face-code {
+    display: flex;
+    font-size: 10px;
+    color: var(--thry-muted-color);
+}
+
+.thry-mask-filter .thry-table-label, .thry-distance-label, .thry-level {
+    -unity-text-align: middle-left;
+}
+.thry-mask-filter .unity-toggle {
+    flex-direction: row-reverse;
+    margin: 0;
+}
+.thry-mask-filter .unity-toggle > .unity-base-field__label {
+    min-width: 0;
+    width: auto;
+    flex-basis: auto;
+    flex-grow: 0;
+    margin: 0 0 0 4px;
+}
+.thry-mask-filter .unity-toggle > .unity-base-field__input {
+    width: 16px;
+    flex-grow: 0;
+}
+.thry-distance-table > .thry-property .thry-property-label {
+    min-width: 57px;
+    max-width: 57px;
+}
+.thry-distance-label, .thry-curve {
+    flex-grow: 0;
+    flex-basis: 54px;
+}
+.thry-curve {
+    height: 15px;
+    color: var(--thry-range-fill-end);
+    background-color: var(--thry-input-background);
+    border-radius: var(--thry-radius-control);
+}
+.thry-distance-table .unity-base-slider .unity-base-text-field,
+.thry-volume-table .thry-volume-row .unity-base-slider .unity-base-text-field {
+    width: 39px;
+    margin-left: 3px;
+}
+.thry-number-only .unity-base-slider__drag-container {
+    display: none;
+}
+.thry-material-controls .thry-number-only .thry-table-row .unity-base-slider .unity-base-text-field {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin: 0;
+}
+
+/* Volume colors keep the theme picker attached to the swatch. */
+.thry-volume-table {
+    --level-width: 41px;
+    --emission-width: 100px;
+    margin-bottom: 3px;
+}
+.thry-volume-table.thry-number-only {
+    --level-width: 35px;
+    --emission-width: 52px;
+}
+.thry-volume-row {
+    min-height: 23px;
+}
+.thry-volume-table .thry-level, .thry-volume-color > .thry-property-row > .thry-property-label {
+    flex-grow: 0;
+    min-width: var(--level-width);
+    max-width: var(--level-width);
+    padding-right: 0;
+}
+.thry-volume-color {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 4px;
+}
+.thry-volume-table .thry-emission {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
+    width: var(--emission-width);
+}
+.thry-emission .thry-property-changed-dot {
+    visibility: hidden;
+}
+.thry-emission .thry-property-label,
+.thry-volume-table .thry-theme-assigned .thry-theme-chip-caption {
+    display: none;
+}
+.thry-edge-field .thry-with-reference .thry-theme-chip-host,
+.thry-volume-table .thry-with-reference .thry-theme-chip-host {
+    width: 56px;
+    min-width: 56px;
+    max-width: 56px;
+}
+.thry-edge-field .thry-theme-chip .unity-base-popup-field__input,
+.thry-volume-table .thry-theme-chip .unity-base-popup-field__input {
+    padding: 0 1px;
+    justify-content: center;
+}
+.thry-edge-field .thry-theme-chip .unity-base-popup-field__arrow,
+.thry-volume-table .thry-theme-chip .unity-base-popup-field__arrow {
+    width: 10px;
+    margin: 0;
+}
+.thry-edge-field .thry-theme-chip .thry-theme-chip-caption,
+.thry-volume-table .thry-theme-chip-caption {
+    margin: 0 1px 0 0;
+    font-size: 11px;
+}
+.thry-volume-stack .thry-table-head {
+    display: none;
+}
+.thry-volume-stack .thry-volume-row {
+    flex-direction: column;
+    align-items: stretch;
+}
+.thry-volume-stack .thry-volume-color, .thry-volume-stack .thry-emission {
+    flex-basis: auto;
+    width: auto;
+    margin-right: 0;
+}
+.thry-volume-stack .thry-emission .thry-property-label {
+    display: flex;
+    min-width: 66px;
+    padding-right: 2px;
+}
+.thry-audio-hint {
+    white-space: normal;
+    margin: 3px 0;
+    color: var(--thry-muted-color);
+    font-size: 11px;
+}
+.thry-audio-control .thry-property-label {
+    min-width: 80px;
+}
+.thry-audio-control.thry-property#property-_AudioLinkAnimToggle .thry-property-label {
+    min-width: 89px;
+}
+
+/* Continuous Dissolve */
+.thry-inspector .thry-wave-choices .thry-wave-pair {
+    margin: 0;
+    flex-basis: 0;
+}
+.thry-inspector .thry-wave-choices.thry-wave-stack {
+    flex-direction: column;
+}
+.thry-inspector .thry-wave-stack .thry-wave-pair {
+    flex-basis: auto;
+    margin-top: 2px;
+}
+.thry-inspector .thry-wave-pair.thry-enum-buttons > Button {
+    height: 30px;
+    padding: 0 0 1px;
+    font-size: 11px;
+    -unity-text-align: lower-center;
+    align-items: center;
+    justify-content: flex-start;
+}
+.thry-wave-icon {
+    height: 13px;
+    width: 29px;
+    margin-top: 1px;
+    color: var(--thry-caption-color);
+}
+.thry-selected .thry-wave-icon {
+    color: var(--thry-range-fill-end);
+}
+.thry-cycle-speed {
+    flex-direction: row;
+    align-items: center;
+}
+.thry-cycle-speed > .unity-base-field {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+.thry-cycle-speed > Label {
+    min-width: 66px;
+    font-size: 11px;
+    color: var(--thry-muted-color);
+    -unity-text-align: middle-center;
+}
+#property-_ContinuousDissolveSpeed .thry-property-label {
+    min-width: 73px;
+}
+#property-_ContinuousDissolveBlend .thry-enum-buttons > Button {
+    padding: 0;
+    font-size: 11px;
+}
+.thry-speed-small .thry-cycle-speed > Label {
+    min-width: 35px;
+    max-width: 41px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.thry-distance-small > .thry-property .thry-property-label,
+.thry-blend-small .thry-property-label {
+    display: none;
+}
+.thry-distance-small > .thry-property .thry-property-changed-dot,
+.thry-blend-small .thry-property-changed-dot {
+    visibility: hidden;
+}
+.thry-audio-control .unity-base-slider .unity-base-text-field {
+    width: 44px;
+    margin-left: 3px;
+}
+
+/* UV Settings. Keep the channel labels centered as the change dots appear. */
+.thry-inspector #uv-settings-buttons {
+    margin-bottom: var(--thry-space-2);
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+.thry-inspector #uv-settings-buttons > Button {
+    height: 51px;
+    padding: 1px 0;
+    align-items: center;
+    justify-content: flex-start;
+    -unity-text-align: lower-center;
+}
+.thry-inspector #uv-settings-buttons.thry-uv-small > Button {
+    height: 45px;
+    font-size: 11px;
+}
+.thry-uv-checker {
+    width: 30px;
+    height: 30px;
+    border-radius: 2px;
+    overflow: hidden;
+}
+.thry-uv-small .thry-uv-checker {
+    width: 24px;
+    height: 24px;
+}
+#uv-settings-buttons .thry-section-changed-dot {
+    position: absolute;
+    right: 2px;
+    bottom: 7px;
+    margin: 0;
+}
+#uv-settings-buttons.thry-uv-small .thry-section-changed-dot {
+    width: 4px;
+    height: 4px;
+    min-width: 4px;
+    min-height: 4px;
+    right: 1px;
+}
+.thry-uv-fields .thry-property-label {
+    min-width: 52px;
+}
+.thry-uv-spin {
+    flex-direction: row;
+    align-items: center;
+}
+.thry-uv-spin > .unity-base-field {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+.thry-uv-spin > Label {
+    min-width: 21px;
+    color: var(--thry-muted-color);
+    -unity-text-align: middle-right;
+}
+.thry-uv-backface .thry-property-label {
+    min-width: 118px;
+}
+
+/* UV Tile Dissolve. Each cell contains a number above its own signed slider. */
+.thry-uv-limit .thry-property-label {
+    min-width: 78px;
+}
+#property-_UVTileDissolveUV .thry-enum-buttons > Button {
+    padding: 0;
+}
+.thry-dissolve-grid {
+    margin-top: var(--thry-space-3);
+}
+.thry-dissolve-grid .thry-table-head {
+    min-height: 19px;
+}
+.thry-dissolve-grid .thry-table-label {
+    -unity-font-style: bold;
+}
+.thry-dissolve-grid .thry-uv-index {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 19px;
+    width: 19px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: var(--thry-muted-color);
+    -unity-text-align: middle-left;
+    --thry-button-background: transparent;
+    background-color: transparent;
+    border-width: 0;
+}
+.thry-dissolve-grid .thry-uv-index:hover {
+    color: var(--thry-focus-color);
+}
+.thry-dissolve-grid .thry-dissolve-row {
+    min-height: 47px;
+    margin: 0;
+}
+.thry-dissolve-grid .thry-table-cell {
+    padding: 1px 2px;
+    margin: 0 1.5px;
+    background-color: var(--thry-panel-background);
+    border-radius: var(--thry-radius-control);
+}
+.thry-material-controls .thry-dissolve-grid .thry-property-value > .unity-base-slider,
+.thry-dissolve-grid .unity-base-slider__input {
+    height: auto;
+    max-height: none;
+    min-height: 40px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+.thry-dissolve-grid .unity-base-slider__input {
+    flex-direction: column-reverse;
+    align-items: stretch;
+}
+.thry-material-controls .thry-dissolve-grid .unity-base-slider__drag-container {
+    height: 20px;
+    min-height: 20px;
+    flex-grow: 0;
+    flex-basis: auto;
+    align-self: stretch;
+    margin: 0 2px;
+}
+.thry-material-controls .thry-dissolve-grid .unity-base-slider .unity-base-text-field {
+    min-width: 0;
+    width: auto;
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+}
+.thry-material-controls .thry-dissolve-grid .unity-base-text-field .unity-base-text-field__input {
+    padding: 0 1px;
+    -unity-text-align: middle-center;
+}
+.thry-dissolve-grid .unity-base-text-field__input .unity-text-element {
+    -unity-text-align: middle-center;
+}
+.thry-dissolve-grid.thry-uv-small .thry-table-cell {
+    margin: 0 1px;
+    padding: 1px 0;
+}
+.thry-dissolve-grid.thry-uv-small .unity-base-text-field__input .unity-text-element {
+    font-size: 11px;
+}
+.thry-dissolve-grid .unity-base-slider__tracker {
+    color: var(--thry-range-fill-end);
+}
+.thry-dissolve-grid .unity-base-slider__tracker.thry-negative {
+    color: var(--thry-monokai-orange);
+}
+.thry-inspector .thry-dissolve-grid .unity-slider.unity-base-slider--horizontal .unity-base-slider__dragger {
+    background-color: var(--thry-caption-color);
+}
+
+/* Dissolve transitions and AudioLink clipping use the original range drawers. */
+#property-_GlobalMaskMirrorVisibilityMode .thry-property-label {
+    min-width: 51px;
+}
+#property-_GlobalMaskMirrorVisibilityMode .thry-enum-buttons > Button {
+    padding: 0;
+}
+.thry-edge-field > .thry-property-row > .thry-property-label {
+    min-width: 63px;
+}
+.thry-edge-field .thry-theme-assigned .thry-theme-chip-caption {
+    display: none;
+}
+.thry-transition > .thry-table-label {
+    -unity-font-style: bold;
+}
+#spectrum-clipping .thry-distance-label {
+    flex-basis: 58px;
+}
+.thry-preview-table .unity-base-slider .unity-base-text-field {
+    width: 37px;
+    margin-left: 3px;
+}
+.thry-preview-table .unity-base-text-field__input {
+    padding: 0 2px;
+}
+.thry-preview-table .unity-base-slider__drag-container {
+    margin: 0 2px;
+}
+#edge-transitions .thry-distance-label {
+    flex-basis: 42px;
+}
+.thry-transition, .thry-edge-toggle {
+    flex-direction: row;
+    align-items: center;
+}
+.thry-transition {
+    margin-right: 2px;
+}
+#edge-gradient-preview {
+    flex-grow: 1;
+    min-width: 0;
+    height: 16px;
+    margin: 0 1px 0 6px;
+    overflow: hidden;
+    border-radius: var(--thry-radius-control);
+    color: var(--thry-value-color);
+    border-color: var(--thry-input-background);
+}
+.thry-spectrum-footer {
+    min-height: 40px;
+    margin-top: 2px;
+}
+.thry-spectrum-gaps {
+    min-width: 86px;
+    max-width: 62%;
+}
+.thry-spectrum-gaps .thry-property-label {
+    min-width: 46px;
+    max-width: 56px;
+}
+.thry-spectrum-gaps > Label {
+    font-size: 11px;
+    color: var(--thry-muted-color);
+    white-space: normal;
+    margin: 0 3px 0 0;
+    padding: 0;
+}
+#spectrum-preview {
+    flex-grow: 1;
+    min-width: 0;
+    height: 35px;
+    color: var(--thry-range-fill-end);
+    background-color: var(--thry-input-background);
+    border-radius: var(--thry-radius-control);
+}
+
+/* Global Themes uses the same editable rows and details as Multilayer shadows. */
+#global-theme-rows {
+    --theme-number-width: 54px;
+    --theme-color-width: 61px;
+    --theme-input-width: 44px;
+    --theme-count-width: 26px;
+}
+#global-theme-rows.thry-theme-narrow {
+    --theme-number-width: 42px;
+    --theme-color-width: 49px;
+    --theme-input-width: 36px;
+}
+#global-theme-rows.thry-theme-tiny {
+    --theme-number-width: 32px;
+    --theme-color-width: 42px;
+    --theme-input-width: 34px;
+    --theme-count-width: 21px;
+}
+#global-theme-rows .thry-section {
+    margin: 0;
+    padding: 0;
+}
+.thry-theme-row {
+    min-height: 24px;
+}
+#global-theme-rows .thry-theme-number,
+#global-theme-rows .thry-theme-count,
+#global-theme-rows .thry-theme-color {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+#global-theme-rows .thry-theme-number {
+    width: var(--theme-number-width);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+#global-theme-rows .thry-theme-color {
+    width: var(--theme-color-width);
+}
+#global-theme-rows .thry-theme-count {
+    width: var(--theme-count-width);
+    margin: 0 1px;
+}
+#global-theme-rows Button.thry-theme-number,
+#global-theme-rows .thry-theme-link {
+    --thry-button-background: transparent;
+    background-color: transparent;
+    border-width: 0;
+}
+#global-theme-rows Button.thry-theme-number > Label {
+    -unity-font-style: bold;
+    margin: 0 3px;
+    padding: 0;
+}
+#global-theme-rows Button.thry-theme-count {
+    border-width: 0;
+    background-color: var(--thry-selection-background);
+    color: var(--thry-range-fill-end);
+    -unity-text-align: middle-center;
+}
+#global-theme-rows Button.thry-theme-count:disabled {
+    background-color: var(--thry-input-background);
+    color: var(--thry-muted-color);
+}
+#global-theme-rows Button.thry-theme-number:hover,
+#global-theme-rows .thry-theme-link:hover,
+#global-theme-rows Button.thry-theme-count:hover {
+    background-color: var(--thry-control-border-color);
+}
+#global-theme-rows .thry-theme-open > Label,
+#global-theme-rows .thry-theme-link {
+    color: var(--thry-range-fill-end);
+}
+#global-theme-rows .thry-theme-row .unity-base-slider .unity-base-text-field {
+    width: var(--theme-input-width);
+    min-width: 0;
+    margin-left: 3px;
+}
+#global-theme-rows .thry-theme-row .unity-base-text-field__input {
+    padding: 0 2px;
+}
+#global-theme-rows .thry-theme-row .unity-base-slider__tracker {
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 2px;
+    overflow: hidden;
+}
+#global-theme-rows .thry-theme-row .unity-base-slider__dragger {
+    height: 14px;
+    width: 7px;
+    margin-top: -7px;
+    border-width: 1px;
+    border-color: var(--thry-input-background);
+    background-color: var(--thry-caption-color);
+}
+#global-theme-rows .thry-shade-details {
+    margin: 0 0 3px 5px;
+    padding: 0;
+}
+#global-theme-rows .thry-shade-details .thry-property-label {
+    min-width: 72px;
+}
+#global-theme-rows.thry-theme-tiny .thry-enum-buttons > Button {
+    padding: 0;
+    font-size: 11px;
+}
+#global-theme-rows.thry-theme-tiny .thry-theme-style .thry-property-label {
+    min-width: 42px;
+    max-width: 42px;
+}
+#global-theme-rows.thry-theme-tiny .thry-theme-style .unity-base-popup-field__input {
+    padding: 0 2px;
+    font-size: 11px;
+}
+#global-theme-rows.thry-theme-tiny .thry-theme-row .unity-base-slider__drag-container {
+    margin: 0 1px;
+}
+#global-theme-rows .thry-theme-linked {
+    flex-basis: 48px;
+    flex-grow: 0;
+    -unity-text-align: middle-left;
+    color: var(--thry-muted-color);
+}
+#global-theme-rows .thry-theme-targets {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+#global-theme-rows .thry-theme-link {
+    margin: 0 5px 0 0;
+    padding: 0 1px;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Compact pass and mask tables share the inspector's button and channel states. */
+.thry-blend-passes .thry-field-heading, #force-channels .thry-field-heading {
+    display: none;
+}
+.thry-blend-label {
+    flex-grow: 0;
+    flex-basis: 67px;
+    -unity-text-align: middle-left;
+}
+.thry-blend-passes .unity-base-popup-field__input {
+    padding-left: 3px;
+    padding-right: 0;
+    min-width: 0;
+}
+.thry-blend-passes .unity-base-popup-field__text {
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+#force-channels .thry-enum-buttons > Button {
+    padding: 0;
+    margin-left: 2px;
+}
+#force-channels .thry-force-set {
+    --thry-button-background: var(--thry-selection-background);
+    color: var(--thry-range-fill-end);
+}
+#force-channels .thry-selected {
+    --thry-button-background: var(--thry-toggle-on-background);
+    color: var(--thry-monokai-foreground);
+}
+#force-channels .thry-force-conflict {
+    color: var(--thry-monokai-orange);
+    white-space: normal;
+}
+#force-channels .thry-force-name {
+    flex-grow: 0;
+    flex-basis: 22px;
+    color: var(--thry-range-fill-end);
+}
+#force-channels .thry-table-cell {
+    margin: 0;
+}
+#force-channels .thry-table-row > .thry-enum-buttons {
+    flex-basis: 0;
+}
+#force-channels .thry-enum-buttons {
+    margin-left: 0;
+}
+.thry-band-sliders .thry-property-label,
+#property-_AudioLinkVolumeOverride .thry-property-label {
+    min-width: 60px;
+}
+
+/* Use the full color drawer so its theme reference remains editable. */
+#proximity-colors .thry-prox-color {
+    min-width: 0;
+    flex-basis: 0;
+    flex-grow: 1;
+}
+#proximity-colors .thry-prox-color .thry-property-label {
+    display: none;
+}
+#proximity-colors .thry-prox-color .thry-property-changed-dot {
+    visibility: hidden;
+}
+#proximity-colors .thry-prox-point,
+#proximity-colors .thry-prox-units,
+#proximity-colors .thry-prox-affects {
+    flex-basis: 42px;
+    flex-grow: 0;
+    -unity-text-align: middle-left;
+}
+#proximity-colors .thry-prox-affects, #proximity-colors .thry-prox-units {
+    flex-basis: 46px;
+}
+#proximity-colors .thry-prox-meters {
+    flex-basis: 46px;
+    flex-grow: 0;
+    margin-right: 4px;
+}
+#proximity-colors .thry-section-header {
+    background-color: transparent;
+    height: auto;
+    padding: 0;
+    margin: 0;
+}
+#proximity-colors .thry-table-cell {
+    margin: 0;
+}
+#proximity-colors .thry-enum-buttons {
+    margin: 0;
+    flex-basis: 0;
+}
+#proximity-colors .thry-enum-buttons > Button {
+    padding: 0;
+}
+#proximity-colors .thry-property-label {
+    min-width: 63px;
+    max-width: 86px;
+}
+#proximity-colors .thry-prox-backface .thry-property-label {
+    min-width: 139px;
+    max-width: 155px;
+}
+#proximity-colors .thry-curve4 {
+    height: 72px;
+    min-height: 72px;
+}
+#proximity-ramp {
+    height: 12px;
+    margin: 2px 1px;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.thry-decal-sheet .thry-sheet-thumb {
+    width: 82px;
+    height: 82px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    overflow: hidden;
+    background-color: var(--thry-input-background);
+    color: var(--thry-monokai-foreground);
+}
+.thry-sheet-small .thry-sheet-thumb {
+    width: 53px;
+    height: 53px;
+    margin-right: 2px;
+}
+.thry-decal-sheet .thry-sheet-label, .thry-decal-sheet .thry-sheet-times {
+    flex-basis: 44px;
+    flex-grow: 0;
+    -unity-text-align: middle-left;
+}
+.thry-decal-sheet .thry-sheet-times {
+    flex-basis: 10px;
+    -unity-text-align: middle-center;
+}
+.thry-sheet-small .thry-table-cell {
+    margin: 0 1px;
+}
+.thry-decal-sheet #sheet-auto {
+    margin: 0;
+    flex-grow: 1;
+    padding: 0;
+    color: var(--thry-range-fill-end);
+}
+.thry-decal-sheet .thry-sheet-total {
+    flex-grow: 1.45;
+    -unity-text-align: middle-left;
+    color: var(--thry-muted-color);
+}
+.thry-decal-sheet .thry-sheet-time {
+    -unity-text-align: middle-right;
+    color: var(--thry-range-fill-end);
+}
+.thry-decal-sheet #sheet-details {
+    margin: 0;
+    padding-left: 5px;
+    -unity-text-align: middle-left;
+    height: var(--thry-control-height);
+}
+
+/* Keep the same speed field when it moves beside Smooth. */
+.thry-chrono-divider {
+    border-top-width: 1px;
+    border-top-color: var(--thry-border-color);
+    margin-top: 6px;
+    padding-top: 5px;
+}
+.thry-chrono-source {
+    margin-right: 50%;
+    margin-bottom: 2px;
+}
+.thry-chrono-speed {
+    position: absolute;
+    top: 1px;
+    right: 0;
+    width: 48%;
+}
+.thry-chrono-divider .thry-chrono-speed { top: 6px; }
+.thry-chrono-speed .thry-property-label {
+    min-width: 44px;
+    max-width: 44px;
+}
+.thry-chrono-motion {
+    flex-direction: row;
+    align-items: center;
+}
+.thry-chrono-motion > .unity-base-popup-field {
+    min-width: 0;
+    flex-basis: 0;
+    flex-grow: 1;
+}
+.thry-chrono-motion > .unity-toggle {
+    flex-grow: 0;
+    width: 63px;
+    margin-left: 5px;
+}
+.thry-chrono-narrow .thry-chrono-source { margin-right: 0; }
+.thry-chrono-narrow .thry-chrono-motion {
+    flex-direction: column;
+    align-items: stretch;
+}
+.thry-chrono-narrow .thry-chrono-motion > .unity-base-popup-field { flex-basis: auto; }
+.thry-chrono-narrow .thry-chrono-motion > .unity-toggle {
+    align-self: flex-end;
+    margin-top: 4px;
+}
+.thry-chrono-narrow .thry-chrono-speed {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 68px;
+    width: auto;
+}
+
+/* Pathing offset groups share the column headings. At small widths put the
+   vector under the band and give each component its original label back. */
+.thry-path-offsets .thry-offset-key {
+    flex-grow: 0;
+    flex-basis: 19px;
+    -unity-font-style: bold;
+}
+.thry-path-offsets .thry-pack-0 { color: var(--thry-channel-r-color); }
+.thry-path-offsets .thry-pack-1 { color: var(--thry-channel-g-color); }
+.thry-path-offsets .thry-pack-2 { color: var(--thry-channel-b-color); }
+.thry-path-offsets .thry-offset-source {
+    min-width: 0;
+    min-height: 0;
+    flex-basis: 51%;
+    margin-right: 3px;
+}
+.thry-path-offsets .thry-offset-band {
+    min-width: 0;
+    flex-basis: 0;
+    flex-grow: 1;
+}
+.thry-path-offsets .thry-offset-range {
+    min-width: 0;
+    flex-grow: 1;
+    flex-basis: 0;
+}
+.thry-path-offsets .unity-base-popup-field__input,
+#number-format .unity-base-popup-field__input {
+    min-width: 0;
+    padding-left: 3px;
+    padding-right: 1px;
+}
+.thry-path-offsets .unity-base-popup-field__text,
+#number-format .unity-base-popup-field__text {
+    min-width: 0;
+}
+.thry-path-offsets .thry-component > .unity-base-field__label {
+    display: none;
+}
+.thry-offset-narrow .thry-offset-key { flex-basis: 14px; }
+.thry-offset-narrow .thry-offset-source { flex-basis: 52%; }
+.thry-offset-narrow .unity-base-popup-field__input { padding: 0; }
+.thry-offset-narrow .unity-base-popup-field__arrow {
+    width: 9px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+.thry-offset-narrow .thry-component > .unity-base-text-field__input {
+    padding-left: 1px;
+    padding-right: 1px;
+}
+.thry-offset-narrow .thry-component-spaced { margin-left: 2px; }
+.thry-offset-stack .thry-table-head { display: none; }
+.thry-offset-stack .thry-offset-row {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 4px;
+}
+.thry-offset-stack .thry-offset-source { flex-basis: auto; margin-right: 0; }
+.thry-offset-stack .thry-offset-range { flex-basis: auto; margin-top: 2px; }
+.thry-offset-stack .thry-component > .unity-base-field__label { display: flex; }
+.thry-offset-stack.thry-offset-narrow .thry-component > .unity-base-field__label {
+    margin-right: 2px;
+    font-size: 11px;
+}
+.thry-offset-stack.thry-offset-narrow .unity-base-text-field__input .unity-text-element {
+    font-size: 11px;
+}
+
+/* Emission thresholds and their multipliers use matching columns. */
+#light-endpoints .thry-distance-label { flex-basis: 53px; }
+
+/* Number formatting */
+#number-format .thry-number-row > .thry-property,
+#number-format .thry-digit-row > .thry-property {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+#number-format .thry-number-row .thry-property-label {
+    min-width: 45px;
+    max-width: 45px;
+}
+#number-format .thry-number-arrow { flex-basis: 20px; flex-grow: 0; }
+#number-format .thry-number-preview {
+    background-color: var(--thry-field-background);
+    color: var(--thry-range-fill-end);
+    height: var(--thry-control-height);
+    border-radius: 3px;
+    flex-basis: 65px;
+    flex-grow: 0;
+    -unity-font-style: bold;
+}
+#number-format .thry-digit-label {
+    flex-grow: 0;
+    flex-basis: auto;
+    margin-right: 5px;
+}
+#number-format .thry-decimal-label {
+    margin-left: 8px;
+}
+#number-format.thry-format-small .thry-number-arrow { flex-basis: 14px; }
+#number-format.thry-format-small .thry-number-preview { flex-basis: 53px; }
+#number-format.thry-format-small .unity-base-popup-field__input { padding: 0; }
+#number-format.thry-format-small .unity-base-popup-field__arrow { width: 10px; }
+#number-format.thry-format-small .unity-base-popup-field__text { -unity-text-align: middle-center; }
+#number-format.thry-long-number .thry-number-row {
+    flex-direction: column;
+    align-items: stretch;
+}
+#number-format.thry-long-number .thry-number-row > .thry-property { flex-basis: auto; }
+#number-format.thry-long-number .thry-number-arrow { display: none; }
+#number-format.thry-long-number .thry-number-preview { flex-basis: auto; margin-bottom: 2px; }
+
+/* Polar UV */
+#polar-settings .thry-property-label {
+    min-width: 51px;
+    max-width: 51px;
+}
+#polar-settings .thry-polar-selectors .thry-property-label,
+#polar-settings .thry-polar-selectors .thry-property-changed-dot {
+    display: none;
+    visibility: hidden;
+}
+#polar-settings .thry-polar-checker {
+    color: var(--thry-accent-color);
+    background-color: var(--thry-field-background);
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    margin-right: 8px;
+    border-radius: 3px;
+    overflow: hidden;
+}
+#polar-settings .thry-polar-values {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+#polar-settings.thry-polar-compact .thry-polar-selectors,
+#polar-settings.thry-polar-stack .thry-polar-transform {
+    flex-direction: column;
+    align-items: stretch;
+}
+#polar-settings.thry-polar-compact .thry-polar-selectors .thry-table-cell {
+    flex-basis: auto;
+    margin: 0;
+}
+#polar-settings.thry-polar-compact .thry-polar-selectors .thry-property-label,
+#polar-settings.thry-polar-compact .thry-polar-selectors .thry-property-changed-dot {
+    display: flex;
+    visibility: visible;
+}
+#polar-settings.thry-polar-compact .thry-polar-checker {
+    width: 54px;
+    height: 54px;
+    margin-right: 4px;
+}
+#polar-settings.thry-polar-stack .thry-polar-checker { align-self: center; }
+#polar-settings.thry-polar-stack .thry-polar-values { flex-basis: auto; }

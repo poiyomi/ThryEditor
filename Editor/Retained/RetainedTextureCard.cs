@@ -23,7 +23,7 @@ namespace Thry.ThryEditor
         readonly VisualElement _channels, _summary, _frame;
         readonly IntegerField _sliceField;
         readonly Button _faceField;
-        readonly IVisualElementScheduledItem _sourceRefresh;
+        double _nextSourceCheck;
         readonly RetainedTexturePreview _preview = new RetainedTexturePreview();
         Texture _texture;
         bool _mixed, _initialized;
@@ -96,9 +96,7 @@ namespace Thry.ThryEditor
                 button.name = "texture-channel-" + names[i]; button.text = names[i]; button.tooltip = hints[i];
                 _channels.Add(button);
             }
-            _sourceRefresh = schedule.Execute(RefreshSource).Every(200);
-            RegisterCallback<DetachFromPanelEvent>(e => { _sourceRefresh.Pause(); ReleasePreview(); });
-            RegisterCallback<AttachToPanelEvent>(e => { _sourceRefresh.Resume(); if (_initialized) RefreshSource(); });
+            RegisterCallback<DetachFromPanelEvent>(e => { if (e.target == this) ReleasePreview(); });
             summary.RegisterCallback<GeometryChangedEvent>(e => UpdateResponsiveLayout());
         }
 
@@ -151,6 +149,8 @@ namespace Thry.ThryEditor
             // A wide landscape thumbnail can use spare horizontal space without
             // making every expanded texture taller. Preserve room for all channels.
             float height = assigned ? (available >= 440 ? 66 : 64) : 40;
+            // Bottom alignment can push the frame above its row at fractional DPI.
+            _frame.style.alignSelf = assigned ? Align.FlexStart : Align.Auto;
             // Stacked description lines make the info column taller; grow the preview to fill that height.
             float infoHeight = _description.parent?.layout.height ?? float.NaN;
             if (assigned && ClassListContains("thry-texture-card-stacked") && infoHeight > height) height = infoHeight;
@@ -223,9 +223,9 @@ namespace Thry.ThryEditor
                 _mixedIcon.style.display = mixed ? DisplayStyle.Flex : DisplayStyle.None;
                 _placeholder.style.display = assigned || mixed ? DisplayStyle.None : DisplayStyle.Flex;
                 _placeholder.text = Text("textureDrop", "Drop\nTexture");
-                _thumbnail.image = assigned ? PreviewSource() : null;
+                _thumbnail.image = null;
                 _name.text = mixed ? Text("multipleTextures", "Multiple Textures") : assigned ? RetainedText.TextureCaption(texture) : Text("noTextureAssigned", "No Texture Assigned");
-                if (assigned) RefreshDescription();
+                if (assigned && IsVisible()) RefreshDescription();
                 else _descriptionParts = Array.Empty<string>();
                 _description.style.display = assigned ? DisplayStyle.Flex : DisplayStyle.None;
                 _name.tooltip = _name.text;
@@ -243,19 +243,16 @@ namespace Thry.ThryEditor
             }
             if (changed && wasInitialized && !mixed) SetChannel(_channel);
             else if (changed) UpdatePreview();
+            else if (assigned && (_previewReleased || EditorApplication.timeSinceStartup >= _nextSourceCheck)) RefreshSource();
         }
 
-        bool IsVisible()
+        internal VisualElement PreviewArea => _summary;
+        bool IsVisible() => RetainedViewport.OnScreen(_summary);
+
+        internal void VisibilityChanged(bool showing)
         {
-            if (panel == null || !visible || worldBound.width <= 0 || worldBound.height <= 0) return false;
-            if (!worldBound.Overlaps(panel.visualTree.worldBound)) return false;
-            for (var ancestor = (VisualElement)this; ancestor != null; ancestor = ancestor.parent)
-            {
-                if (ancestor.resolvedStyle.display == DisplayStyle.None || ancestor.resolvedStyle.visibility == Visibility.Hidden) return false;
-                var scroll = ancestor as ScrollView;
-                if (scroll != null && !worldBound.Overlaps(scroll.contentViewport.worldBound)) return false;
-            }
-            return true;
+            if (!showing) ReleasePreview();
+            else if (_initialized) RefreshSource();
         }
 
         void RefreshDescription()
@@ -284,6 +281,7 @@ namespace Thry.ThryEditor
         {
             if (!IsVisible()) { if (!_previewReleased) ReleasePreview(); return; }
             if (_texture == null || _mixed) return;
+            _nextSourceCheck = EditorApplication.timeSinceStartup + .2;
             bool sourceChanged = _sourceDirty != EditorUtility.GetDirtyCount(_texture) || _sourceUpdate != _texture.updateCount
                 || _projectRevision != RetainedTextureRevision.Version || _sourceName != _texture.name
                 || _sourceWidth != _texture.width || _sourceHeight != _texture.height;
@@ -335,12 +333,12 @@ namespace Thry.ThryEditor
                 : _channel == 5 ? Text("textureRGBA", "Color with transparency")
                 : new[] { "", Text("textureRed", "Red channel"), Text("textureGreen", "Green channel"), Text("textureBlue", "Blue channel") }[_channel])
                 : Text("textureUnsupportedChannels", "Asset preview · channel inspection is unavailable for this texture type.");
+            if (!IsVisible()) { ReleasePreview(); return; }
             if ((_channel == 5 && _texture != null && _texture.dimension == TextureDimension.Tex2D
                 && !RetainedTexturePreview.IsNormalMap(_texture)) || !CanInspectChannels)
             {
                 ReleasePreview(); _thumbnail.image = PreviewSource(); _previewReleased = false; return;
             }
-            if (!IsVisible()) { ReleasePreview(); return; }
             _thumbnail.image = _preview.Render(_texture, _channel, _slice) ?? PreviewSource();
             _previewReleased = false;
             _nextLiveRefresh = EditorApplication.timeSinceStartup + .2;

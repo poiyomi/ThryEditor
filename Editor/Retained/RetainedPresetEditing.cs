@@ -12,7 +12,7 @@ namespace Thry.ThryEditor
         {
             if (!Model.Shader.IsPresetEditor || part == null) return;
             Label indicator = null;
-            Track(root, () =>
+            TrackVisible(root, () =>
             {
                 if (indicator == null)
                 {
@@ -57,7 +57,7 @@ namespace Thry.ThryEditor
             indicator.AddToClassList("thry-preset-indicator-header");
             titleArea.Insert(titleArea.IndexOf(titleArea.Q(className: "thry-section-title")) + 1, indicator);
             var tooltip = new StringBuilder();
-            Track(titleArea, () =>
+            TrackVisible(titleArea, () =>
             {
                 // Read the persisted flags, as DecoratePreset does, so external tag edits show too.
                 var preset = Model.Shader.Materials[0];

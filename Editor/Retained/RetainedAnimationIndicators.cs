@@ -34,7 +34,7 @@ namespace Thry.ThryEditor
             var indicator = AnimationIndicator(property);
             root.Insert(0, indicator);
             var originalColor = caption != null ? caption.style.color : default(StyleColor);
-            Track(root, () => {
+            TrackVisible(root, () => {
                 property.RefreshRetainedProjection(Model.Renderers);
                 bool animated = UpdateAnimationIndicator(indicator, property);
                 if (caption != null) caption.style.color = animated ? new StyleColor(indicator.style.color.value) : originalColor;
@@ -83,7 +83,7 @@ namespace Thry.ThryEditor
             StyleColor originalColor = default(StyleColor);
             StyleLength originalPadding = default(StyleLength);
             bool texture = property is ShaderTextureProperty;
-            Track(root, () => {
+            TrackVisible(root, () => {
                 if (indicator == null)
                 {
                     row = root.Children().FirstOrDefault(e => e.ClassListContains("thry-property-row"));

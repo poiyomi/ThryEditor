@@ -77,12 +77,12 @@ namespace Thry.ThryEditor
             fixBC5.AddToClassList("thry-normal-map-secondary");
             actions.Add(fix); actions.Add(fixBC5);
             warning.Add(actions); root.Add(warning);
-            Track(warning, () =>
+            TrackVisible(warning, () =>
             {
                 warning.style.display = mismatches().Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 fix.SetEnabled(!pending);
                 fixBC5.SetEnabled(!pending);
-            });
+            }, root);
         }
 
         private Button SdfBakeButton(VisualElement root, ShaderProperty property, string textKey, string text)
@@ -123,7 +123,7 @@ namespace Thry.ThryEditor
                     finally { pending = false; Model.Notify(); }
                 };
             }) { name = "bake-sdf-bind-data" };
-            Track(button, () =>
+            TrackVisible(button, () =>
             {
                 bool ready = hasMesh();
                 button.text = RetainedText.Get(Model.Shader, textKey, text);
@@ -177,7 +177,7 @@ namespace Thry.ThryEditor
                         HelpBoxMessageType.Info) { name = "helpbox-" + property.MaterialProperty.name };
                     Func<Material, bool> unset = m => (!m.HasProperty("_VolumeFitSize") || m.GetVector("_VolumeFitSize").w < .5f)
                         && (!m.HasProperty("_SDFTexture") || m.GetTexture("_SDFTexture") == null);
-                    Track(notice, () => notice.style.display = PresentationTargets(property).Any(unset) ? DisplayStyle.Flex : DisplayStyle.None);
+                    TrackVisible(notice, () => notice.style.display = PresentationTargets(property).Any(unset) ? DisplayStyle.Flex : DisplayStyle.None, root);
                     root.Add(notice);
                     VisualElement actions;
                     root.Add(ActionRow(out actions));
@@ -211,7 +211,7 @@ namespace Thry.ThryEditor
                     }) { text = "Fix Now", name = "fix-colorspace" };
                     fix.AddToClassList("thry-action-button");
                     warning.Add(fix); root.Add(warning);
-                    Track(warning, () => warning.style.display = Config.Instance.showColorspaceWarnings && mismatches().Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                    TrackVisible(warning, () => warning.style.display = Config.Instance.showColorspaceWarnings && mismatches().Length > 0 ? DisplayStyle.Flex : DisplayStyle.None, root);
                 }
                 if(attribute.Name=="PoiBakeColorAdjust")
                 {
@@ -263,7 +263,7 @@ namespace Thry.ThryEditor
                         painter.BeginPath(); painter.Arc(new Vector2(10.6f, 5.3f), .8f, 0, 360); painter.Fill();
                     };
                     button.Add(icon); button.Add(new Label("Bake Color Adjust") { pickingMode = PickingMode.Ignore });
-                    Track(button,()=>button.SetEnabled(!pending && RetainedMaterialModel.HasValidTargets(Model.Editor) && Model.CanEdit(property)
+                    TrackVisible(button,()=>button.SetEnabled(!pending && RetainedMaterialModel.HasValidTargets(Model.Editor) && Model.CanEdit(property)
                         && PresentationTargets(property).Any(m=>(bool)check.Invoke(null,new object[]{m}))));root.Add(button);
                 }
                 if (attribute.Name == "PoiBlackWhiteMeasure")
@@ -279,7 +279,7 @@ namespace Thry.ThryEditor
                         Model.Notify();
                     }) { name = "black-white-measure", tooltip = "Sets Texture Range from the main texture." };
                     button.AddToClassList("thry-action-button");
-                    Track(button, () =>
+                    TrackVisible(button, () =>
                     {
                         button.text = RetainedText.PropertyCaption(property);
                         button.SetEnabled(RetainedMaterialModel.HasValidTargets(Model.Editor) && Model.CanEdit(property)
@@ -293,7 +293,7 @@ namespace Thry.ThryEditor
                     var create = type?.GetMethod("CreatePickPanel");
                     if (create == null) continue;
                     var panel = (VisualElement)create.Invoke(null, new object[] { (Func<System.Collections.Generic.IEnumerable<Material>>)(() => PresentationTargets(property)) });
-                    Track(panel, () => (panel.userData as Action)?.Invoke());
+                    TrackVisible(panel, () => (panel.userData as Action)?.Invoke());
                     root.Add(panel);
                 }
                 if (attribute.Name == "ThryDecalBakeAll")

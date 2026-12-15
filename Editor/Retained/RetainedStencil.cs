@@ -61,7 +61,7 @@ namespace Thry.ThryEditor
             {
                 StencilEnum<CompareFunction>(block, config, "Comparison", config.StencilCompareFunctionPropertyName);
                 var comparison = new Label { name = "stencil-comparison" }; comparison.AddToClassList("thry-stencil-explanation"); block.Add(comparison);
-                Track(comparison, () => {
+                TrackVisible(comparison, () => {
                     var texts = Model.Shader.Materials.Select(m => {
                         var compare = (CompareFunction)StencilValue(m, config.StencilCompareFunctionPropertyName, (int)CompareFunction.Always);
                         int mask = StencilValue(m, config.StencilReadMaskPropertyName, 255);
@@ -89,7 +89,7 @@ namespace Thry.ThryEditor
                 StencilByte(block, config, "Resulting buffer", null, m => { bool passed; return StencilOutput(m, config, out passed); });
             }
             var outcome = new Label { name = "stencil-outcome" }; outcome.AddToClassList("thry-stencil-outcome"); block.Add(outcome);
-            Track(outcome, () => {
+            TrackVisible(outcome, () => {
                 var results = Model.Shader.Materials.Select(m => {
                     bool passed; int output = StencilOutput(m, config, out passed);
                     bool occluded = StencilValue(m, config.StencilIsOccludedPropertyName) != 0;
@@ -133,7 +133,7 @@ namespace Thry.ThryEditor
                 var label = new Label(labels[i]); label.AddToClassList("thry-stencil-flow-title"); card.Add(label);
                 StencilEnum<StencilOp>(card, config, operationLabels[i], properties[i]);
             }
-            Track(flow, () => {
+            TrackVisible(flow, () => {
                 var selected = Model.Shader.Materials.Select(m => {
                     bool passed; StencilOutput(m, config, out passed);
                     return !passed ? 2 : StencilValue(m, config.StencilIsOccludedPropertyName) != 0 ? 1 : 0;
@@ -189,7 +189,7 @@ namespace Thry.ThryEditor
                     StencilEdit(config, id, v => allSet ? v & ~(1 << bit) : v | (1 << bit));
                 };
                 else { cell.SetEnabled(false); row.AddToClassList("thry-stencil-derived"); }
-                Track(cell, () => {
+                TrackVisible(cell, () => {
                     var values = Model.Shader.Materials.Select(m => (read(m) >> bit) & 1).Distinct().ToArray();
                     cell.text = values.Length != 1 ? "—" : isMask ? (values[0] == 1 ? "↓" : "✕") : values[0].ToString();
                     if (isMask) cell.tooltip = "Bit " + bit + " · value " + (1 << bit) + " · "
@@ -202,13 +202,13 @@ namespace Thry.ThryEditor
             if (id == null)
             {
                 var value = new Label(); value.AddToClassList("thry-stencil-decimal"); valuesRow.Add(value);
-                Track(value, () => { var values = Model.Shader.Materials.Select(read).Distinct().ToArray(); value.text = values.Length == 1 ? values[0].ToString() : "—"; });
+                TrackVisible(value, () => { var values = Model.Shader.Materials.Select(read).Distinct().ToArray(); value.text = values.Length == 1 ? values[0].ToString() : "—"; });
             }
             else
             {
                 var field = new IntegerField { name = "stencil-value-" + id, isDelayed = true }; field.AddToClassList("thry-stencil-decimal"); valuesRow.Add(field);
                 field.RegisterValueChangedCallback(e => StencilEdit(config, id, old => e.newValue));
-                Track(field, () => {
+                TrackVisible(field, () => {
                     var values = Model.Shader.Materials.Select(read).Distinct().ToArray(); SynchronizeValue(field, values.FirstOrDefault(), values.Length > 1);
                     ShaderProperty p; field.SetEnabled(Model.Shader.PropertyDictionary.TryGetValue(id, out p) && Model.CanEdit(p));
                 });
@@ -221,7 +221,7 @@ namespace Thry.ThryEditor
             var field = new DropdownField(label, choices.Select(ObjectNames.NicifyVariableName).ToList(), 0) { name = "stencil-operation-" + id };
             field.AddToClassList("thry-stencil-operation"); RetainedWindow.Dropdown(field); block.Add(field);
             field.RegisterValueChangedCallback(e => { int index = field.choices.IndexOf(e.newValue); if (index >= 0) StencilEdit(config, id, old => Convert.ToInt32(Enum.Parse(typeof(T), choices[index]))); });
-            Track(field, () => {
+            TrackVisible(field, () => {
                 var values = Model.Shader.Materials.Select(m => StencilValue(m, id, typeof(T) == typeof(CompareFunction) ? (int)CompareFunction.Always : 0)).Distinct().ToArray();
                 string name = Enum.GetName(typeof(T), values.FirstOrDefault()); SynchronizeValue(field, name == null ? "Unknown" : ObjectNames.NicifyVariableName(name), values.Length > 1);
                 ShaderProperty p; field.SetEnabled(Model.Shader.PropertyDictionary.TryGetValue(id, out p) && Model.CanEdit(p));
