@@ -38,12 +38,8 @@ namespace Thry.ThryEditor
                         var help = new HelpBox(property.Content.text, args.Length == 0 ? HelpBoxMessageType.Info
                             : (HelpBoxMessageType)Mathf.Clamp((int)DrawerAttribute.Number(args[0]), 0, 3));
                         help.name = "helpbox-" + property.MaterialProperty.name;
-                        if (args.Length > 1)
-                        {
-                            int lines = Mathf.Max(0, (int)DrawerAttribute.Number(args[1]));
-                            var text = help.Q<Label>(className: "unity-help-box__label");
-                            if (text != null && lines > 0) text.style.minHeight = lines * EditorGUIUtility.singleLineHeight;
-                        }
+                        var text = help.Q<Label>(className: "unity-help-box__label");
+                        if (text != null) text.style.minHeight = EditorGUIUtility.singleLineHeight;
                         if (args.Length > 2)
                         {
                             string[] resources = { "help", "thryEditor_Help", "thryEditor_Warning", "thryEditor_Danger", "thryEditor_Pass", "thryEditor_Fail" };
