@@ -663,7 +663,8 @@ namespace Thry.ThryEditor
             var help = RetainedMaterialBody.HeaderAction("help", data.hover, () => Resolve()?.Perform(Model.Shader.Materials));
             help.AddToClassList("thry-enum-help");
             var box = input.Q(className: BasePopupField<string, string>.inputUssClassName) ?? input.Q(className: "thry-enum-buttons")?.Q<Button>();
-            box?.RegisterCallback<GeometryChangedEvent>(e => { help.style.width = e.newRect.height; help.style.height = e.newRect.height; });
+            // Rounded so pixel snapping at fractional display scales can't resize the button every layout pass.
+            box?.RegisterCallback<GeometryChangedEvent>(e => { float size = Mathf.Round(e.newRect.height); help.style.width = size; help.style.height = size; });
             input.AddToClassList("thry-with-enum-help");
             input.Add(help);
             TrackVisible(help, () =>
