@@ -345,6 +345,9 @@ namespace Thry.ThryEditor
                         }) {name="action-"+property.MaterialProperty.name,text=fitLabel,tooltip=property.Content.tooltip};
                         fit.style.marginLeft = 0; fit.style.marginRight = 0;
                         parent.Add(fit); handled=true; return;
+                    case "PoiClockPreview":
+                        ClockPreview(parent, property);
+                        handled=true; return;
                 }
             }
         }
@@ -467,14 +470,71 @@ namespace Thry.ThryEditor
         }
 
         // On a Vector property each component holds the bits that use one operator: x |, y &, z ~, w ^.
+        private void ClockPreview(VisualElement parent, ShaderProperty property)
+        {
+            Type clock = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("Poi.Tools.Decorators.PoiClockPreviewDrawer")).FirstOrDefault(t => t != null);
+            if (clock == null) { parent.parent.style.display = DisplayStyle.None; return; }
+            var custom = clock.GetProperty("Custom");
+            var time = clock.GetProperty("Time");
+            var set = clock.GetMethod("Set", new[] { typeof(DateTime) });
+            var live = clock.GetMethod("Live", Type.EmptyTypes);
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            Func<DateTime> shown = () => (DateTime)time.GetValue(null);
+
+            var line = new VisualElement { name = "clock-preview" };
+            line.AddToClassList("thry-components"); line.AddToClassList("thry-multi-value-controls"); line.AddToClassList("thry-clock-preview");
+            parent.Add(line);
+            var now = new Button { text = "Now", name = "clock-preview-now", tooltip = "Follow this computer's clock." };
+            var date = new TextField { isDelayed = true, name = "clock-preview-date", tooltip = "Year-month-day." };
+            var day = new Label { name = "clock-preview-day" };
+            var clockTime = new TextField { isDelayed = true, name = "clock-preview-time", tooltip = "Hour:minute on a 24 hour clock." };
+            var hours = new Slider(0, 24) { name = "clock-preview-hours" };
+            line.Add(now); line.Add(date); line.Add(day); line.Add(clockTime); line.Add(hours);
+            foreach (var fixedWidth in new VisualElement[] { now, date, day, clockTime }) { fixedWidth.style.flexGrow = 0; fixedWidth.style.flexShrink = 0; fixedWidth.style.flexBasis = StyleKeyword.Auto; }
+            date.style.width = 84; clockTime.style.width = 48;
+            hours.style.flexGrow = 1; hours.style.flexShrink = 1; hours.style.minWidth = 40;
+
+            Action refresh = () =>
+            {
+                DateTime value = shown();
+                now.EnableInClassList("thry-selected", !(bool)custom.GetValue(null));
+                if (date.focusController?.focusedElement != date) date.SetValueWithoutNotify(value.ToString("yyyy-MM-dd", culture));
+                day.text = value.ToString("ddd", culture);
+                if (clockTime.focusController?.focusedElement != clockTime) clockTime.SetValueWithoutNotify(value.ToString("HH:mm", culture));
+                hours.SetValueWithoutNotify((float)value.TimeOfDay.TotalHours);
+            };
+            now.clicked += () => { live.Invoke(null, null); refresh(); };
+            date.RegisterValueChangedCallback(e =>
+            {
+                if (DateTime.TryParseExact(e.newValue.Trim(), new[] { "yyyy-M-d", "M-d" }, culture, System.Globalization.DateTimeStyles.None, out DateTime parsed))
+                    set.Invoke(null, new object[] { parsed.Date + shown().TimeOfDay });
+                refresh();
+            });
+            clockTime.RegisterValueChangedCallback(e =>
+            {
+                if (DateTime.TryParseExact(e.newValue.Trim(), new[] { "H:mm", "H" }, culture, System.Globalization.DateTimeStyles.None, out DateTime parsed))
+                    set.Invoke(null, new object[] { shown().Date + parsed.TimeOfDay });
+                refresh();
+            });
+            hours.RegisterValueChangedCallback(e =>
+            {
+                set.Invoke(null, new object[] { shown().Date.AddMinutes(Mathf.Min(Mathf.Round(Mathf.Clamp(e.newValue, 0, 24) * 60), 1439)) });
+                refresh();
+            });
+            TrackVisible(line, refresh);
+        }
+
         private void BitGrid(VisualElement parent, ShaderProperty property, DrawerAttribute attribute)
         {
-            parent.parent.AddToClassList("thry-bit-grid-row");
             int bits = attribute.Args.Length > 0 ? Mathf.Clamp((int)DrawerAttribute.Number(attribute.Args[0]), 1, 24) : 16;
             int columns = attribute.Args.Length > 1 ? Mathf.Max(1, (int)DrawerAttribute.Number(attribute.Args[1])) : 4;
+            // Names after the two counts label the bits, and such a grid sits beside its caption like any other value.
+            bool named = attribute.Args.Length >= bits + 2;
+            parent.parent.AddToClassList(named ? "thry-bit-names-row" : "thry-bit-grid-row");
             string name = property.MaterialProperty.name;
             bool operators = property.MaterialProperty.GetPropertyType() == UnityEngine.Rendering.ShaderPropertyType.Vector;
-            var stock = Enumerable.Range(1, bits).Select(i => i.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            var stock = named ? attribute.Args.Skip(2).Take(bits).Select(a => a.Trim()).ToArray()
+                : Enumerable.Range(1, bits).Select(i => i.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
             var labels = new EnumLabels.Source(name, stock);
             Func<Material, int> read = m => operators ? BitUnion(m.GetVector(name)) : ReadBitValue(m, property);
             Action<Func<Vector4, Vector4>> write = change =>
@@ -541,7 +601,7 @@ namespace Thry.ThryEditor
                     var values = materials.Select(m => (read(m) & mask) != 0).Distinct().ToList();
                     bool on = values.Count == 1 && values[0], mixed = values.Count > 1;
                     picks[bit].text = labels.Labels[bit];
-                    picks[bit].tooltip = labels.Labels[bit] == stock[bit] ? "Tag " + stock[bit] : "Tag " + stock[bit] + " · " + labels.Labels[bit];
+                    if (!named) picks[bit].tooltip = labels.Labels[bit] == stock[bit] ? "Tag " + stock[bit] : "Tag " + stock[bit] + " · " + labels.Labels[bit];
                     picks[bit].SetEnabled(editable);
                     picks[bit].EnableInClassList("thry-selected", on);
                     picks[bit].EnableInClassList("thry-tile-mixed", mixed);
