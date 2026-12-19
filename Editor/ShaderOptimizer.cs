@@ -3210,8 +3210,10 @@ namespace Thry.ThryEditor
         //----VRChat Callback to force Locking on upload
 
 #if VRC_SDK_VRCSDK2 || VRC_SDK_VRCSDK3
-        public class LockMaterialsOnUpload : IVRCSDKPreprocessAvatarCallback
+        public class LockMaterialsOnUpload : IVRCSDKPreprocessAvatarCallback, IVRCSDKPostprocessAvatarCallback
         {
+            const string MeshStrippingDisabledKey = "MeshStrippingDisabledForUpload";
+
             public int callbackOrder => 100;
 
             public bool OnPreprocessAvatar(GameObject avatarGameObject)
@@ -3239,8 +3241,32 @@ namespace Thry.ThryEditor
 #endif
 #endif
                 if (SetLockedForAllMaterialsInternal(materials, 1, showProgressbar: true, showDialog: PersistentData.Get<bool>("ShowLockInDialog", true), allowCancel: false) == false) return false;
+                DisableMeshStripping();
                 //returning true all the time, because build process cant be stopped it seems
                 return true;
+            }
+
+            public void OnPostprocessAvatar()
+            {
+                RestoreMeshStripping();
+            }
+
+            // Unity would strip mesh channels that only animated material swaps read. The SDK skips postprocess
+            // when a build fails, so the delay call restores the setting then.
+            static void DisableMeshStripping()
+            {
+                if (!PlayerSettings.stripUnusedMeshComponents) return;
+                PlayerSettings.stripUnusedMeshComponents = false;
+                PersistentData.Set(MeshStrippingDisabledKey, true);
+                EditorApplication.delayCall += RestoreMeshStripping;
+            }
+
+            [InitializeOnLoadMethod]
+            static void RestoreMeshStripping()
+            {
+                if (!PersistentData.Get(MeshStrippingDisabledKey, false)) return;
+                PersistentData.Set(MeshStrippingDisabledKey, false);
+                PlayerSettings.stripUnusedMeshComponents = true;
             }
         }
 #endif
