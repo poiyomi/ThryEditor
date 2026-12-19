@@ -595,7 +595,7 @@ namespace Thry.ThryEditor
             return icon;
         }
 
-        private static Button HeaderAction(string icon, string tooltip, Action action)
+        internal static Button HeaderAction(string icon, string tooltip, Action action)
         {
             var button = new Button(action) { tooltip = tooltip };
             button.AddToClassList("thry-header-action");

@@ -71,8 +71,8 @@ namespace Thry.ThryEditor
         static async Task<Texture2D> ScreenshotAsync(EditorWindow window)
         {
             int width = (int)window.position.width;
-            int viewHeight = (int)window.position.height - (_tabsHeight + _footer);
-            if(width <= 0 || viewHeight <= 0)
+            int windowHeight = (int)window.position.height - (_tabsHeight + _footer);
+            if(width <= 0 || windowHeight <= 0)
                 return null;
 
             InitReflections(window);
@@ -90,13 +90,14 @@ namespace Thry.ThryEditor
             {
                 int captured = pixels.Count / width;
                 float scroll = await ScrollTo(captured);
+                GetViewArea(window, windowHeight, out int viewTop, out int viewHeight);
                 // Rows at the top of the view that are already captured. Content can change mid-capture, so the scroll may land anywhere
                 float skip = captured - scroll;
                 if(!(skip >= 0 && skip < viewHeight))
                     break;
                 int offset = (int)skip;
 
-                Color[] chunk = ReadWindowPixels(window, width, offset, viewHeight - offset);
+                Color[] chunk = ReadWindowPixels(window, width, viewTop + offset, viewHeight - offset);
                 if(chunk.Length == 0)
                     break;
                 // Rows are bottom to top, so keep the end of the chunk
@@ -168,6 +169,18 @@ namespace Thry.ThryEditor
         static ScrollView GetScrollView(EditorWindow window)
         {
             return ScrollViewField?.GetValue(window) as ScrollView;
+        }
+
+        // Unity 6000.0's UIToolkit updates to the Inspector caused the material preview to be included in the capture, causing important info to be blocked from view.
+        // You now must take Panes outside the scroll view, like the material preview into account for a screenshot, making sure they are never seen. Otherwise, that would otherwise be included in each chunk!
+        static void GetViewArea(EditorWindow window, int windowHeight, out int top, out int height)
+        {
+            top = 0;
+            height = windowHeight;
+            var viewport = GetScrollView(window)?.contentViewport;
+            if (viewport == null) return;
+            top = Mathf.Clamp((int)(viewport.worldBound.yMin - window.rootVisualElement.worldBound.yMin), 0, windowHeight);
+            height = Mathf.Clamp((int)viewport.worldBound.height, 0, windowHeight - top);
         }
 
         static FieldInfo PreviewResizerField;
