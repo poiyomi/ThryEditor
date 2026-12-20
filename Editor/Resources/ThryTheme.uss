@@ -10273,6 +10273,13 @@
     flex-shrink: 0;
 }
 
+/* The swatch has a fixed width, so its preset marker sits to its left instead of inside it. */
+.thry-shade-swatch .thry-preset-indicator {
+    position: absolute;
+    right: 100%;
+    -unity-text-align: middle-right;
+}
+
 .thry-shade-ramp {
     flex-grow: 1;
     height: 20px;
