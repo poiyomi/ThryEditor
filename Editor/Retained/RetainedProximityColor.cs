@@ -115,6 +115,7 @@ namespace Thry.ThryEditor
                 string text = captions[i];
                 var field = BuildField(p, inline: true, customInput: slot =>
                 {
+                    slot.style.flexDirection = FlexDirection.Row;
                     var b = ChoiceButton(slot, text, () =>
                     {
                         if (Model.CanEdit(p)) Model.Number(p, p.MaterialProperty.hasMixedValue || p.MaterialProperty.GetNumber() < .5f ? 1 : 0);
