@@ -544,6 +544,7 @@ namespace Thry.ThryEditor
         static void DefaultTick(VisualElement slider, ShaderProperty property, float low, float high,
             bool inverted = false, float power = 1, int component = -1)
         {
+            if (!Config.Instance.showStarNextToNonDefaultProperties) return;
             float value;
             switch (property.PropertyDefaultValue)
             {
