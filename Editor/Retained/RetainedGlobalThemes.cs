@@ -37,7 +37,7 @@ namespace Thry.ThryEditor
             var head = TableRow(table, "thry-table-head");
             TableLabel(head, RetainedText.Get(Model.Shader, "theme", "Theme"), "thry-theme-number");
             TableLabel(head, CompactText("color", "Color"), "thry-theme-color");
-            TableLabel(head, CompactText("hue_shift", "Hue shift"));
+            TableLabel(head, CompactText("hue_shift", "Hue Shift"));
             TableLabel(head, CompactText("uses", "Uses"), "thry-theme-count");
 
             var links = new ThemeUseList[4];
@@ -46,9 +46,8 @@ namespace Thry.ThryEditor
                 int index = i;
                 void Toggle()
                 {
-                    bool open = !groups[index].RetainedExpanded;
-                    for (int j = 0; j < groups.Length; j++) groups[j].ExpandForNavigation(j == index && open);
-                    RefreshRows();
+                    Model.SetExpanded(groups[index], !groups[index].RetainedExpanded);
+                    links[index].RefreshRow();
                 }
                 links[i] = BuildThemeRow(table, groups[i], index, Toggle);
             }
@@ -111,7 +110,7 @@ namespace Thry.ThryEditor
             if (selector != null && selector.choices.Count == 2)
             {
                 string first = selector.choices[0], second = selector.choices[1];
-                string legacy = CompactText("sat_value", "Sat + Value"), current = CompactText("sat_brightness", "Sat + Brightness");
+                string legacy = CompactText("sat_value", "Saturation + Value"), current = CompactText("sat_brightness", "Saturation + Brightness");
                 selector.formatSelectedValueCallback = value => value == first ? legacy : value == second ? current : value;
             }
             details.Add(style);
@@ -241,6 +240,10 @@ namespace Thry.ThryEditor
         {
             var track = slider?.Q(className: "unity-base-slider__tracker");
             if (track == null) return;
+            // The ramp clips itself so the default tick can extend past the track.
+            var ramp = new VisualElement { pickingMode = PickingMode.Ignore };
+            ramp.AddToClassList("thry-theme-ramp");
+            track.Insert(0, ramp);
             var format = RetainedColorPicker.Format(swatch.MaterialProperty);
             var source = new Color();
             int mode = -1;
@@ -254,11 +257,11 @@ namespace Thry.ThryEditor
                 source = color.colorValue;
                 mode = next;
                 sample = mode < 0 ? null : HueSamples(ThryColorMath.Preview(source, format).linear, mode);
-                track.MarkDirtyRepaint();
+                ramp.MarkDirtyRepaint();
             });
-            track.generateVisualContent += ctx =>
+            ramp.generateVisualContent += ctx =>
             {
-                if (sample != null) ColorPickerDrawing.Gradient(ctx, track.contentRect, sample, 0, 1, 64);
+                if (sample != null) ColorPickerDrawing.Gradient(ctx, ramp.contentRect, sample, 0, 1, 64);
             };
         }
 

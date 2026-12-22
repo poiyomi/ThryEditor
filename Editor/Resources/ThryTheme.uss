@@ -10980,6 +10980,10 @@
     --theme-color-width: 61px;
     --theme-input-width: 44px;
     --theme-count-width: 26px;
+    --theme-outline-color: #828282;
+}
+.thry-light #global-theme-rows {
+    --theme-outline-color: #6e6e6e;
 }
 #global-theme-rows.thry-theme-narrow {
     --theme-number-width: 42px;
@@ -10993,11 +10997,21 @@
     --theme-count-width: 21px;
 }
 #global-theme-rows .thry-section {
-    margin: 0;
-    padding: 0;
+    margin: 0 0 var(--thry-space-4);
+    padding: var(--thry-space-2) var(--thry-space-3);
+    border-width: var(--thry-border-width);
+    border-color: var(--theme-outline-color);
+    border-radius: var(--thry-radius-panel);
+}
+#global-theme-rows > .thry-table-head {
+    padding: 0 var(--thry-space-4);
 }
 .thry-theme-row {
     min-height: 24px;
+}
+/* A growing row takes the full 24px and pushes the slider below the row's centre. */
+#global-theme-rows .thry-theme-row .thry-inline {
+    flex-grow: 0;
 }
 #global-theme-rows .thry-theme-number,
 #global-theme-rows .thry-theme-count,
@@ -11064,7 +11078,18 @@
     height: 6px;
     margin-top: -3px;
     border-radius: 2px;
+}
+.thry-theme-ramp {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 2px;
     overflow: hidden;
+}
+#global-theme-rows .thry-theme-row .thry-slider-default {
+    height: 10px;
 }
 #global-theme-rows .thry-theme-row .unity-base-slider__dragger {
     height: 14px;
