@@ -11186,13 +11186,12 @@
     visibility: hidden;
 }
 #proximity-colors .thry-prox-point,
-#proximity-colors .thry-prox-units,
-#proximity-colors .thry-prox-affects {
+#proximity-colors .thry-prox-units {
     flex-basis: 42px;
     flex-grow: 0;
     -unity-text-align: middle-left;
 }
-#proximity-colors .thry-prox-affects, #proximity-colors .thry-prox-units {
+#proximity-colors .thry-prox-units {
     flex-basis: 46px;
 }
 #proximity-colors .thry-prox-meters {
@@ -11213,12 +11212,23 @@
     margin: 0;
     flex-basis: 0;
 }
+#proximity-colors .thry-prox-first {
+    margin-left: -2px;
+}
 #proximity-colors .thry-enum-buttons > Button {
     padding: 0;
 }
 #proximity-colors .thry-property-label {
     min-width: 63px;
     max-width: 86px;
+}
+/* The caption gives up width before the three buttons clip their text. */
+#proximity-colors .thry-prox-affects {
+    min-width: 50px;
+    flex-shrink: 1;
+}
+#proximity-colors .thry-prox-targets {
+    min-width: 174px;
 }
 #proximity-colors .thry-prox-backface .thry-property-label {
     min-width: 139px;
@@ -11228,11 +11238,34 @@
     height: 72px;
     min-height: 72px;
 }
+#proximity-preview {
+    margin: 2px 1px;
+}
+#proximity-preview.thry-prox-camera {
+    padding-top: 21px;
+}
 #proximity-ramp {
     height: 12px;
-    margin: 2px 1px;
     border-radius: 2px;
     overflow: hidden;
+}
+#proximity-camera {
+    display: none;
+    position: absolute;
+    top: 0;
+    align-items: center;
+    translate: -50% 0;
+    color: var(--thry-value-color);
+}
+.thry-prox-camera > #proximity-camera {
+    display: flex;
+}
+#proximity-camera > .thry-header-icon {
+    --unity-image-tint-color: var(--thry-value-color);
+}
+#proximity-camera-pointer {
+    width: 8px;
+    height: 5px;
 }
 
 .thry-decal-sheet .thry-sheet-thumb {

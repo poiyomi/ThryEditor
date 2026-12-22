@@ -4,6 +4,7 @@ using System.Linq;
 using Thry.ThryEditor.Helpers;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEditor;
 
 namespace Thry.ThryEditor
 {
@@ -84,6 +85,7 @@ namespace Thry.ThryEditor
                 input.style.flexDirection = FlexDirection.Row;
                 var fade = ChoiceButton(input, CompactText("fade", "Fade"), () => Set(false));
                 var step = ChoiceButton(input, CompactText("solid", "Solid"), () => Set(true));
+                fade.parent.AddToClassList("thry-prox-first");
                 fade.name = "proximity-fade";
                 step.name = "proximity-solid";
                 void Set(bool value)
@@ -103,9 +105,12 @@ namespace Thry.ThryEditor
             panel.Add(Field(t[3], true));
             panel.Add(BuildField(t[5], captionOverride: CompactText("edge", "Edge")));
             panel.Add(BuildField(t[6], captionOverride: CompactText("width", "Width")));
-            var line = TableRow(Group(outputs));
-            line.AddToClassList("thry-section-header");
-            var affects = TableLabel(line, CompactText("affects", "Affects"), "thry-prox-affects");
+            var line = Row(CompactText("affects", "Affects"), out var targets);
+            Group(outputs).Add(line);
+            targets.style.flexDirection = FlexDirection.Row;
+            targets.AddToClassList("thry-prox-targets");
+            var affects = line.Q<Label>(className: "thry-property-label");
+            affects.AddToClassList("thry-prox-affects");
             RetainedMenu.RegisterContext(affects, _ => ShowCompactRowMenu(outputs, affects));
             var captions = new[] { CompactText("color", "Color"), CompactText("alpha", "Alpha"),
                 RetainedText.Get(Model.Shader, "range_emission", "Emission") };
@@ -128,12 +133,12 @@ namespace Thry.ThryEditor
                     });
                 });
                 field.AddToClassList("thry-table-cell");
-                if (i == 2) field.style.flexGrow = 1.45f;
-                line.Add(field);
+                if (i == 0) field.AddToClassList("thry-prox-first");
+                targets.Add(field);
             }
             table.RegisterCallback<GeometryChangedEvent>(e => affects.style.display =
-                e.newRect.width < 208 ? DisplayStyle.None : DisplayStyle.Flex);
-            var back = BuildField((ShaderProperty)parts[2], captionOverride: CompactText("back_color", "Force backface color"));
+                e.newRect.width < 224 ? DisplayStyle.None : DisplayStyle.Flex);
+            var back = BuildField((ShaderProperty)parts[2], captionOverride: CompactText("back_color", "Force Backface Color"));
             back.AddToClassList("thry-prox-backface");
             table.Add(back);
             table.Add(Field((ShaderProperty)parts[3]));
@@ -142,8 +147,27 @@ namespace Thry.ThryEditor
 
         private void ProximityRamp(VisualElement panel, ShaderProperty[] colors, ShaderProperty[] t)
         {
+            var preview = new VisualElement { name = "proximity-preview", pickingMode = PickingMode.Ignore };
+            panel.Add(preview);
             var ramp = new VisualElement { name = "proximity-ramp", pickingMode = PickingMode.Ignore };
-            panel.Add(ramp);
+            preview.Add(ramp);
+            var marker = new VisualElement { name = "proximity-camera", pickingMode = PickingMode.Ignore };
+            marker.Add(RetainedMaterialBody.HeaderIcon("camera"));
+            var pointer = new VisualElement { name = "proximity-camera-pointer", pickingMode = PickingMode.Ignore };
+            pointer.generateVisualContent += context =>
+            {
+                var painter = context.painter2D;
+                var rect = pointer.contentRect;
+                painter.fillColor = pointer.resolvedStyle.color;
+                painter.BeginPath();
+                painter.MoveTo(rect.min);
+                painter.LineTo(new Vector2(rect.xMax, rect.yMin));
+                painter.LineTo(new Vector2(rect.center.x, rect.yMax));
+                painter.ClosePath();
+                painter.Fill();
+            };
+            marker.Add(pointer);
+            preview.Add(marker);
             var themes = new ShaderProperty[4];
             for (int i = 0; i < themes.Length; ++i)
                 Model.Shader.PropertyDictionary.TryGetValue("_GlobalThemeColor" + i, out themes[i]);
@@ -185,7 +209,25 @@ namespace Thry.ThryEditor
                 if (dirty) ramp.MarkDirtyRepaint();
                 return true;
             }
-            TrackVisible(ramp, () => ramp.style.display = Refresh() ? DisplayStyle.Flex : DisplayStyle.None, panel);
+            TrackVisible(preview, () => preview.style.display = Refresh() ? DisplayStyle.Flex : DisplayStyle.None, panel);
+            var surface = new ProximitySurface();
+            bool PlaceMarker()
+            {
+                var renderer = Model.Renderers.FirstOrDefault(r => r != null);
+                var view = SceneView.lastActiveSceneView;
+                if (renderer == null || view == null || t.Take(3).Any(p => p.MaterialProperty.hasMixedValue)) return false;
+                Vector3 camera = view.camera.transform.position;
+                var root = renderer is SkinnedMeshRenderer skinned ? skinned.rootBone : null;
+                Vector3 pivot = root != null ? root.position : (Vector3)renderer.localToWorldMatrix.GetColumn(3);
+                float distance = t[0].MaterialProperty.GetNumber() != 0 ? surface.Distance(renderer, Model.SelectedMaterials, camera) : Vector3.Distance(pivot, camera);
+                if (float.IsInfinity(distance)) return false;
+                float min = t[1].MaterialProperty.GetNumber(), max = t[2].MaterialProperty.GetNumber();
+                marker.style.left = Length.Percent(100 * Mathf.Clamp01((distance - min) / (max - min)));
+                return true;
+            }
+            void UpdateMarker() => preview.EnableInClassList("thry-prox-camera", PlaceMarker());
+            TrackVisible(preview, UpdateMarker, panel);
+            preview.schedule.Execute(() => { if (RetainedViewport.OnScreen(preview)) UpdateMarker(); }).Every(33);
             Color Sample(float x)
             {
                 // poiSampleCurve4 runs before both the hard cutoff and edge tint.
