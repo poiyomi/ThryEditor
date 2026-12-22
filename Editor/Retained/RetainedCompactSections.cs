@@ -682,7 +682,8 @@ namespace Thry.ThryEditor
 
         private bool TryEdgeLine(VisualElement parent, IReadOnlyList<ShaderPart> parts, Action<VisualElement, ShaderPart> add)
         {
-            string[] ids = { "Color", "Gradient", "Color2", "Color3", "Border1", "Border2", "Blur1", "Blur2", "Width", "Emission", "Flip" };
+            string[] ids = { "Color", "Gradient", "Color2", "Color3", "Border1", "Border2", "Blur1", "Blur2", "Width", "Fade", "Emission", "Flip" };
+            if (parts.All(x => x.MaterialProperty?.name != "_DissolveEdgeFade")) ids = ids.Where(x => x != "Fade").ToArray();
             if (parts.Count != ids.Length + 1 || !(parts[ids.Length] is ShaderGroup hue) ||
                 hue.MaterialProperty?.name != "ss_start_DissolveEdgeHueShiftSS") return false;
             var p = new ShaderProperty[ids.Length];
