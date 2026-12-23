@@ -199,6 +199,7 @@ namespace Thry.ThryEditor
             {
                 ShaderEditor.ClearThryHiddenPropertyCache();
                 ShaderEditor.ClearPropertyKeywordCache();
+                MaterialLockScanner.ClearVersionLabels();
             }
         }
 

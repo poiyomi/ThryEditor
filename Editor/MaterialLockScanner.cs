@@ -288,6 +288,8 @@ namespace Thry.ThryEditor
         static readonly Regex s_richText = new Regex("<[^>]+>");
         static readonly Regex s_versionNumber = new Regex(@"\d+(\.\d+)+");
 
+        internal static void ClearVersionLabels() => s_versionLabels.Clear();
+
         // The header label a shader was generated with. A locked shader keeps the one it was locked from.
         static string VersionLabel(Shader shader)
         {
