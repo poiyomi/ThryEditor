@@ -71,7 +71,7 @@ namespace Thry.ThryEditor
             root.Add(extra);
             extra.Add(BuildField(p[5], captionOverride: CompactText("area", "Area")));
             extra.Add(BuildField(p[6], captionOverride: CompactText("inset", "Inset")));
-            string detailName = CompactText("sheet_details", "Used area & inset");
+            string detailName = CompactText("sheet_details", "Used Area & Inset");
             bool Adjusted() => p[5].MaterialProperty.hasMixedValue || p[6].MaterialProperty.hasMixedValue ||
                 (Vector2)p[5].MaterialProperty.vectorValue != Vector2.one || p[6].MaterialProperty.GetNumber() != 0;
             bool open = Adjusted();

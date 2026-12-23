@@ -838,11 +838,11 @@ namespace Thry.ThryEditor
             var table = PreviewTable(parent, "spectrum-clipping");
             var heading = TableRow(table, "thry-table-head");
             TableLabel(heading, "", "thry-distance-label");
-            TableLabel(heading, CompactText("height_steps", "Height steps"));
+            TableLabel(heading, CompactText("height_steps", "Height Steps"));
             TableLabel(heading, CompactText("bars", "Bars"));
             PairRow(table, CompactText("count", "Count"), p[0], p[3]);
-            PairRow(table, CompactText("clip_min", "Clip min"), p[1], p[4]);
-            PairRow(table, CompactText("clip_max", "Clip max"), p[2], p[5]);
+            PairRow(table, CompactText("clip_min", "Clip Min"), p[1], p[4]);
+            PairRow(table, CompactText("clip_max", "Clip Max"), p[2], p[5]);
             var fill = PairRow(table, CompactText("fill", "Fill"), p[7], p[8]);
             Track(fill, () => fill.style.display = p[7].RetainedVisible || p[8].RetainedVisible
                 ? DisplayStyle.Flex : DisplayStyle.None);

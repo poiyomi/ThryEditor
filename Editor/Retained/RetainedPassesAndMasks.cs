@@ -24,7 +24,7 @@ namespace Thry.ThryEditor
             parent.Add(table);
             string[] labels = { CompactText("operation", "Operation"), CompactText("source", "Source"),
                 CompactText("destination", "Destination") };
-            string[] passes = { CompactText("base_pass", "Base pass"), CompactText("add_pass", "Add pass") };
+            string[] passes = { CompactText("base_pass", "Base Pass"), CompactText("add_pass", "Add Pass") };
             var heading = TableRow(table, "thry-table-head");
             TableLabel(heading, alpha ? CompactText("alpha", "Alpha") : "RGB", "thry-blend-label");
             var tabs = TableRow(table, "thry-enum-buttons");

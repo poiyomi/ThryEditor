@@ -56,7 +56,7 @@ namespace Thry.ThryEditor
             new[] { _array, Speed, _offset, _manual, _current, _loop, _start, _end }.All(RetainedFields.CanRenderProperty);
         internal bool Owns(ShaderPart p) => p == Speed || p == _offset || p == _manualGroup || p == Range;
         string Text(string key, string fallback) => RetainedText.Get(_fields.Model.Shader, "flipbook_" + key, fallback);
-        internal string RangeTitle(string caption) => caption == "Start/End Frame Loop" ? Text("range", "Frame range") : caption;
+        internal string RangeTitle(string caption) => caption == "Start/End Frame Loop" ? Text("range", "Frame Range") : caption;
 
         static float Value(ShaderProperty p) => p?.MaterialProperty?.GetNumber() ?? 0;
         static bool Mixed(ShaderProperty p) => p?.MaterialProperty?.hasMixedValue == true;
@@ -100,7 +100,7 @@ namespace Thry.ThryEditor
         }
 
         internal void AddBounds(VisualElement parent) =>
-            parent.Add(Pair(_start, _end, "End Frame", Text("stop", "Stop before")));
+            parent.Add(Pair(_start, _end, "End Frame", Text("stop", "Stop Before")));
 
         VisualElement Pair(ShaderProperty first, ShaderProperty second, string original, string shortName)
         {
