@@ -1031,6 +1031,7 @@ namespace Thry.ThryEditor
 
         static Dictionary<string, float> GetValueOverrides(Material material)
         {
+            if (ShaderOptimizer.GetActiveRenderPipeline() != ShaderOptimizer.RenderPipeline.BuiltIn) return null;
             if (s_lightVolumesInstalled == null)
             {
                 s_lightVolumesInstalled = false;
