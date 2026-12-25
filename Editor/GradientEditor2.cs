@@ -13,6 +13,7 @@ namespace Thry.ThryEditor
         private Vector2Int _textureSizeMax;
         private Vector2Int _textureSize;
         private object _gradientEditor;
+        private GradientStops _stops;
         private object _gradientLibary;
         private TextureData _outputSettings;
         private bool _fixedOutput;
@@ -124,6 +125,7 @@ namespace Thry.ThryEditor
 
         private void OnDestroy()
         {
+            _stops?.Dispose();
             ReleaseGradientLibrary(_gradientLibary);
             _gradientLibary = null;
         }
@@ -146,17 +148,19 @@ namespace Thry.ThryEditor
             _onTextureApply(CopyGradient(_gradient), settings, _outputDirection);
         }
 
-        internal static Texture2D CreateTexture(Gradient gradient, int width, int height, int direction)
+        internal static Texture2D CreateTexture(Gradient gradient, int width, int height, int direction, bool evenLab = false, bool encodeSrgb = false)
         {
             width = Mathf.Clamp(width, 1, 8192); height = Mathf.Clamp(height, 1, 8192);
             bool vertical = direction != 0;
             int length = vertical ? height : width;
             var ramp = new Color[length];
+            var blend = evenLab ? new EvenLabGradient(gradient, linearKeys: true) : null;
             for (int i = 0; i < length; i++)
             {
                 float position = length > 1 ? (float)i / (length - 1) : 0;
                 if (direction == 2 && length > 1) position = 1 - position;
-                ramp[i] = gradient.Evaluate(position);
+                ramp[i] = blend != null ? blend.Evaluate(position) : gradient.Evaluate(position);
+                if (encodeSrgb) ramp[i] = ramp[i].gamma;
             }
             var texture = new Texture2D(width, height, TextureFormat.RGBA64, false);
             try

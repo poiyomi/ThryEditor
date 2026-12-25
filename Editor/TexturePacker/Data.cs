@@ -170,6 +170,7 @@ namespace Thry.ThryEditor.TexturePacker
         public FilterMode FilterMode;
         public Color Color;
         public Gradient Gradient;
+        public bool EvenLabGradient;
         public GradientDirection GradientDirection;
 
         public Texture2D GradientTexture;
@@ -260,14 +261,14 @@ namespace Thry.ThryEditor.TexturePacker
             if (GradientTexture != null && GradientTexture.width == size.x && GradientTexture.height == size.y) return;
             if (Gradient == null) Gradient = new Gradient();
             ReleaseGeneratedTexture(GradientTexture);
-            GradientTexture = BakeGradient(Gradient, size, GradientDirection == GradientDirection.Vertical);
+            GradientTexture = BakeGradient(Gradient, size, GradientDirection == GradientDirection.Vertical, EvenLabGradient);
         }
 
         // GradientToTexture is slow at large sizes, so bake one line
-        static Texture2D BakeGradient(Gradient gradient, Vector2Int size, bool vertical)
+        static Texture2D BakeGradient(Gradient gradient, Vector2Int size, bool vertical, bool evenLab)
         {
             int width = Mathf.Clamp(size.x, 0, 8192), height = Mathf.Clamp(size.y, 0, 8192);
-            Texture2D line = Converter.GradientToTexture(gradient, vertical ? 1 : width, vertical ? height : 1, vertical, linear: true);
+            Texture2D line = Converter.GradientToTexture(gradient, vertical ? 1 : width, vertical ? height : 1, vertical, linear: true, evenLab: evenLab);
             Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA64, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             try
             {

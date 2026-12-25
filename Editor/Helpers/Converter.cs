@@ -205,7 +205,11 @@ namespace Thry.ThryEditor.Helpers
         }
 
         public static Texture2D GradientToTexture(Gradient gradient, int width, int height, bool vertical = false, bool linear = false)
+            => GradientToTexture(gradient, width, height, vertical, linear, false);
+
+        internal static Texture2D GradientToTexture(Gradient gradient, int width, int height, bool vertical, bool linear, bool evenLab)
         {
+            var blend = evenLab ? new EvenLabGradient(gradient, linearKeys: false) : null;
             width = Mathf.Max(0, Mathf.Min(8192, width));
             height = Mathf.Max(0, Mathf.Min(8192, height));
             Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA64, false, linear);
@@ -214,7 +218,7 @@ namespace Thry.ThryEditor.Helpers
             {
                 for (int y = 0; y < height; y++)
                 {
-                    col = gradient.Evaluate((float)y / height);
+                    col = blend != null ? blend.Evaluate((float)y / Mathf.Max(1, height - 1)) : gradient.Evaluate((float)y / height);
                     for (int x = 0; x < width; x++) texture.SetPixel(x, y, col);
                 }
             }
@@ -222,7 +226,7 @@ namespace Thry.ThryEditor.Helpers
             {
                 for (int x = 0; x < width; x++)
                 {
-                    col = gradient.Evaluate((float)x / width);
+                    col = blend != null ? blend.Evaluate((float)x / Mathf.Max(1, width - 1)) : gradient.Evaluate((float)x / width);
                     for (int y = 0; y < height; y++) texture.SetPixel(x, y, col);
                 }
             }

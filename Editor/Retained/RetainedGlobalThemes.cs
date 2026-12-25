@@ -265,10 +265,10 @@ namespace Thry.ThryEditor
             };
         }
 
-        // Each row starts at its own base color. Sweep one turn using the
-        // same HSV or OKLab rotation as hueShift in the shader.
+        // Sweep one turn from the row's base color in the selected color space.
         private static Func<float, Color> HueSamples(Color rgb, int space)
         {
+            if (space == 2) return EvenLabGradient.HueSamples(rgb);
             if (space == 1)
             {
                 Color.RGBToHSV(rgb, out float hue, out float saturation, out float value);

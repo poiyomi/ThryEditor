@@ -20,6 +20,7 @@ namespace Thry.ThryEditor
         public FilterMode filterMode = FilterMode.Bilinear;
         public TextureWrapMode wrapMode = TextureWrapMode.Repeat;
         public bool center_position = false;
+        public bool evenLabGradient;
 
         public void ApplyModes(Texture texture)
         {

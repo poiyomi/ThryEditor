@@ -13,6 +13,8 @@ namespace Thry.ThryEditor
         public void CreateGUI()
         {
             if (_gradient == null) return;
+            _stops?.Dispose();
+            ReleaseGradientLibrary(_gradientLibary);
             var root = rootVisualElement; root.Clear(); RetainedWindow.Style(root);
             root.AddToClassList("thry-dialog"); root.AddToClassList("thry-gradient-editor");
             minSize = new Vector2(320, _fixedOutput ? 370 : 450);
@@ -99,16 +101,17 @@ namespace Thry.ThryEditor
                     var selected = preset as Gradient;
                     if (selected == null) return;
                     _gradient.SetKeys(selected.colorKeys, selected.alphaKeys); _gradient.mode = selected.mode;
-                    SetGradient(_gradientEditor, _gradient); Repaint();
+                    SetGradient(_gradientEditor, _gradient);
+                    _stops?.Sync(_outputSettings.evenLabGradient);
+                    Repaint();
                 });
                 if (GradientEditorGUI != null && PresetLibraryOnGUI != null)
                 {
                     var surface = new VisualElement { name = "gradient-creation-surface" };
                     // Unity owns the stop handles, color/opacity editing and preset
                     // library. Keep these inside the same window as output settings.
-                    var stops = new IMGUIContainer(() => GradientKeyColors.OnGUI(_gradientEditor,
-                        GUILayoutUtility.GetRect(0, 10000, 130, 130))) { name = "gradient-stop-editor" };
-                    stops.style.height = 130; stops.style.flexShrink = 0; surface.Add(stops);
+                    _stops = new GradientStops(surface, _gradientEditor, _gradient, true, _outputSettings.evenLabGradient,
+                        () => _outputSettings.evenLabGradient = _stops.EvenLab);
                     var library = new Foldout { text = RetainedText.Get("presets", "Presets"), name = "gradient-presets", value = false };
                     RetainedUiState.Bind(library, "GradientEditor", "presets"); surface.Add(library);
                     var presets = new IMGUIContainer(() => DrawNativeGradient(PresetLibraryOnGUI, _gradientLibary,
@@ -123,10 +126,10 @@ namespace Thry.ThryEditor
                 // remains available if that editor cannot be embedded.
                 _gradientEditor = null; _gradientLibary = null;
             }
-            var field = new ThryGradientField { value = _gradient };
+            var field = new ThryGradientField { value = _gradient, colorSpace = ColorSpace.Linear, EvenLab = _outputSettings.evenLabGradient };
             field.AddToClassList("thry-gradient-preview");
             field.tooltip = RetainedText.Get("gradient_edit_hint", "Click to edit gradient colors and opacity.");
-            field.RegisterValueChangedCallback(e => _gradient = e.newValue);
+            field.RegisterValueChangedCallback(e => { _gradient = e.newValue; _outputSettings.evenLabGradient = field.EvenLab; });
             return field;
         }
 

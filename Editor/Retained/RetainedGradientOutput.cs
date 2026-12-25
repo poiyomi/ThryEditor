@@ -24,13 +24,15 @@ namespace Thry.ThryEditor
             try { return JsonUtility.FromJson<Metadata>(json); }
             catch (ArgumentException) { return null; }
         }
-        // srgb marks the texture for a color slot without changing its pixels: the picked colors are already sRGB values
+        // EvenLab returns linear RGB. Encode it once for sRGB slots so sampling recovers the preview color.
+        // Keep the existing pixel and importer settings for Unity's native gradient modes.
         internal static Texture Save(Gradient gradient, TextureData settings, int direction, bool gamma, bool srgb, string path)
         {
-            Texture2D texture = GradientEditor2.CreateTexture(gradient, settings.width, settings.height, direction);
+            Texture2D texture = GradientEditor2.CreateTexture(gradient, settings.width, settings.height, direction,
+                settings.evenLabGradient, encodeSrgb: settings.evenLabGradient && (gamma || srgb));
             try
             {
-                if (gamma)
+                if (gamma && !settings.evenLabGradient)
                 {
                     var converted = TextureHelper.ConvertToGamma(texture);
                     UnityEngine.Object.DestroyImmediate(texture); texture = converted;

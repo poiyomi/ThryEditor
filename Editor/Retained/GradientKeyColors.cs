@@ -22,12 +22,14 @@ namespace Thry.ThryEditor
         static readonly MethodInfo InitMethod = EditorType?.GetMethod("Init", Member, null, new[] { typeof(Gradient), typeof(int), typeof(bool), typeof(ColorSpace) }, null);
         static readonly MethodInfo OnGUIMethod = EditorType?.GetMethod("OnGUI", Member, null, new[] { typeof(Rect) }, null);
         static readonly MethodInfo AssignBackMethod = EditorType?.GetMethod("AssignBack", Member, null, Type.EmptyTypes, null);
+        static readonly FieldInfo ModeField = EditorType?.GetField("m_GradientMode", Member);
         static readonly FieldInfo SelectedField = EditorType?.GetField("m_SelectedSwatch", Member);
         static readonly FieldInfo KeysField = EditorType?.GetField("m_RGBSwatches", Member);
         static readonly FieldInfo HdrField = EditorType?.GetField("m_HDR", Member);
         static readonly FieldInfo ColorSpaceField = EditorType?.GetField("m_ColorSpace", Member);
         static readonly FieldInfo DoubleClickField = EditorType?.GetField("m_DoubleClickDetected", Member);
         static readonly Type SwatchType = EditorType?.GetNestedType("Swatch", BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly FieldInfo SwatchTime = SwatchType?.GetField("m_Time", Member);
         static readonly FieldInfo SwatchValue = SwatchType?.GetField("m_Value", Member);
         static readonly FieldInfo SwatchIsAlpha = SwatchType?.GetField("m_IsAlpha", Member);
         static readonly Type PickerType = typeof(Editor).Assembly.GetType("UnityEditor.ColorPicker");
@@ -49,6 +51,24 @@ namespace Thry.ThryEditor
 
         internal static void Init(object editor, Gradient gradient, bool hdr, ColorSpace colorSpace)
             => InitMethod.Invoke(editor, new object[] { gradient, 0, hdr, colorSpace });
+
+        internal static void SetMode(object editor, Gradient gradient, GradientMode mode)
+        {
+            // Unity writes its cached mode back to the gradient on the next GUI pass.
+            gradient.mode = mode;
+            ModeField?.SetValue(editor, mode);
+        }
+
+        internal static void ColorNewKey(object editor, EvenLabGradient before)
+        {
+            if (!Supported || SwatchTime == null) return;
+            var key = SelectedKey(editor);
+            if (key == null) return;
+            Color color = before.Evaluate((float)SwatchTime.GetValue(key));
+            color.a = 1;
+            SwatchValue.SetValue(key, color);
+            AssignBackMethod.Invoke(editor, null);
+        }
 
         /// <summary>
         /// Unity's GradientEditor.OnGUI. <paramref name="changed"/> runs after the Thry picker writes a key; Unity's
@@ -201,11 +221,64 @@ namespace Thry.ThryEditor
     /// </summary>
     internal sealed class ThryGradientField : GradientField
     {
+        readonly GradientPreview _preview = new GradientPreview();
+        Image _ramp;
+        bool _evenLab;
+
+        internal bool EvenLab
+        {
+            get => _evenLab;
+            set
+            {
+                _evenLab = value;
+                RefreshRamp();
+            }
+        }
+
+        void RefreshRamp()
+        {
+            if (_ramp == null && _evenLab)
+            {
+                var input = this.Q(className: inputUssClassName);
+                _ramp = new Image { pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
+                input.Add(_ramp);
+                _ramp.StretchToParentSize();
+            }
+            if (_ramp == null) return;
+            _ramp.visible = _evenLab;
+            _ramp.image = _evenLab && panel != null ? _preview.Get(value, colorSpace == ColorSpace.Linear) : null;
+        }
+
+        // Mode changes must reach the owner even when the Unity gradient compares equal.
+        internal void SetGradient(Gradient next, bool evenLab)
+        {
+            var previous = value;
+            SetValueWithoutNotify(next);
+            EvenLab = evenLab;
+            using (var change = ChangeEvent<Gradient>.GetPooled(previous, next))
+            {
+                change.target = this;
+                SendEvent(change);
+            }
+        }
+
         internal ThryGradientField() : this(null) { }
 
         internal ThryGradientField(string label) : base(label)
         {
-            RegisterCallback<DetachFromPanelEvent>(e => ThryGradientPicker.CloseFor(this));
+            // Unity's picker has no custom modes. Keep EvenLab accessible from the field too.
+            this.AddManipulator(new ContextualMenuManipulator(e =>
+            {
+                e.menu.AppendAction("EvenLab", action =>
+                {
+                    var next = value;
+                    if (!EvenLab) next.mode = GradientMode.Blend;
+                    SetGradient(next, !EvenLab);
+                }, EvenLab ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
+            }));
+            this.RegisterValueChangedCallback(e => RefreshRamp());
+            RegisterCallback<AttachToPanelEvent>(e => RefreshRamp());
+            RegisterCallback<DetachFromPanelEvent>(e => { ThryGradientPicker.CloseFor(this); _preview.Dispose(); });
         }
 
 #if UNITY_2023_2_OR_NEWER

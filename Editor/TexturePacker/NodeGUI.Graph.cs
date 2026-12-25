@@ -612,9 +612,9 @@ namespace Thry.ThryEditor.TexturePacker
                     }
                     else
                     {
-                        var field = new ThryGradientField { value = source.Gradient ?? new Gradient() };
+                        var field = new ThryGradientField { value = source.Gradient ?? new Gradient(), EvenLab = source.EvenLabGradient };
                         field.RegisterValueChangedCallback(e => {
-                            Undo.RecordObject(_owner, "Change source gradient"); source.Gradient = e.newValue;
+                            Undo.RecordObject(_owner, "Change source gradient"); source.Gradient = e.newValue; source.EvenLabGradient = field.EvenLab;
                             source.DisposeGeneratedTextures(); source.UpdateGradientTexture(_owner._config.FileOutput.Resolution); _owner.RefreshGraphSourceSettings(); _owner.QueuePack();
                         });
                         _fieldRoot.Add(field);
@@ -627,7 +627,11 @@ namespace Thry.ThryEditor.TexturePacker
                     if (_fieldType != source.InputType) BuildField();
                     _fieldRoot.Q<ObjectField>()?.SetValueWithoutNotify(source.ImageTexture);
                     _fieldRoot.Q<ThryColorField>()?.SetValueWithoutNotify(source.Color);
-                    _fieldRoot.Q<GradientField>()?.SetValueWithoutNotify(source.Gradient ?? new Gradient());
+                    if (_fieldRoot.Q<ThryGradientField>() is ThryGradientField field)
+                    {
+                        field.SetValueWithoutNotify(source.Gradient ?? new Gradient());
+                        field.EvenLab = source.EvenLabGradient;
+                    }
                     // By name: a color source's field has its own eyedropper button.
                     var clear = _fieldRoot.Q<Button>("graph-clear-source-" + _index); if (clear != null) clear.SetEnabled(source.ImageTexture != null || source.MissingImageReference);
                     EnableInClassList("thry-studio-source-missing", source.MissingImageReference);

@@ -106,14 +106,14 @@ namespace Thry.ThryEditor.TexturePacker
             }
             else
             {
-                var field = new ThryGradientField(RetainedText.Get("studio_gradient", "Gradient")) { value = source.Gradient ?? new Gradient() };
+                var field = new ThryGradientField(RetainedText.Get("studio_gradient", "Gradient")) { value = source.Gradient ?? new Gradient(), EvenLab = source.EvenLabGradient };
                 Action update = () =>
                 {
                     if (source.GradientTexture != null) DestroyImmediate(source.GradientTexture);
                     source.GradientTexture = null;
                     source.UpdateGradientTexture(_config.FileOutput.Resolution);
                 };
-                field.RegisterValueChangedCallback(e => { Undo.RecordObject(this, "Change source gradient"); source.Gradient = e.newValue; update(); QueuePack(); });
+                field.RegisterValueChangedCallback(e => { Undo.RecordObject(this, "Change source gradient"); source.Gradient = e.newValue; source.EvenLabGradient = field.EvenLab; update(); QueuePack(); });
                 root.Add(field);
                 AddEnum(root, RetainedText.Get("studio_direction", "Direction"), source.GradientDirection, v => { source.GradientDirection = v; update(); });
             }

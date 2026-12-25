@@ -16,14 +16,16 @@ namespace Thry.ThryEditor
     internal sealed class ThryGradientPicker : EditorWindow
     {
         static ThryGradientPicker s_current;
-        [NonSerialized] GradientField _field;
+        [NonSerialized] ThryGradientField _field;
+        [NonSerialized] GradientStops _stops;
+        [NonSerialized] bool _originalEvenLab;
         [NonSerialized] Gradient _gradient, _original;
         [NonSerialized] object _editor, _library;
         [NonSerialized] bool _hdr, _closing;
         [NonSerialized] ColorSpace _colorSpace;
 
         /// <summary>False when Unity's gradient editor cannot be hosted; the field then opens Unity's picker.</summary>
-        internal static bool Show(GradientField field)
+        internal static bool Show(ThryGradientField field)
         {
             if (!GradientKeyColors.Supported) return false;
             if (s_current != null) s_current.Close();
@@ -33,6 +35,7 @@ namespace Thry.ThryEditor
                 window._field = field; window._hdr = field.hdr; window._colorSpace = field.colorSpace;
                 window._gradient = field.value ?? new Gradient();
                 window._original = Copy(window._gradient);
+                window._originalEvenLab = field.EvenLab;
                 window._editor = GradientKeyColors.Create(window._gradient, window._hdr, window._colorSpace);
             }
             catch (Exception e) when (e is TargetInvocationException || e is MemberAccessException || e is ArgumentException)
@@ -61,6 +64,7 @@ namespace Thry.ThryEditor
 
         void OnDestroy()
         {
+            _stops?.Dispose();
             Undo.undoRedoPerformed -= OnUndoRedo;
             if (s_current == this) s_current = null;
             // Like Unity's gradient picker: remember the chosen library and scroll, and read the libraries from disk next time.
@@ -76,8 +80,8 @@ namespace Thry.ThryEditor
             root.AddToClassList("thry-dialog"); root.AddToClassList("thry-gradient-editor");
             // Nothing survives a script reload.
             if (!Live) { CloseLater(); return; }
-            var stops = new IMGUIContainer(DrawStops) { name = "gradient-stop-editor" };
-            stops.style.height = 130; stops.style.flexShrink = 0; root.Add(stops);
+            _stops?.Dispose();
+            _stops = new GradientStops(root, _editor, _gradient, _colorSpace == ColorSpace.Linear, _field.EvenLab, Send);
             if (_library != null)
             {
                 IMGUIContainer presets = null;
@@ -90,15 +94,6 @@ namespace Thry.ThryEditor
             root.schedule.Execute(() => { if (root.focusController?.focusedElement == null) root.Focus(); });
         }
 
-        void DrawStops()
-        {
-            // A field that left its window has nothing to edit.
-            if (!Live) { CloseLater(); return; }
-            EditorGUI.BeginChangeCheck();
-            GradientKeyColors.OnGUI(_editor, GUILayoutUtility.GetRect(0, 10000, 130, 130), Send);
-            if (EditorGUI.EndChangeCheck()) Send();
-        }
-
         void DrawPresets(Rect rect)
         {
             if (!Live) return;
@@ -109,13 +104,17 @@ namespace Thry.ThryEditor
         void PresetClicked(int clickCount, object preset)
         {
             if (!(preset is Gradient gradient) || !Live) return;
-            Load(gradient);
+            Load(gradient, _stops.EvenLab);
             Send();
         }
 
         void Cancel()
         {
-            if (Live && !SameKeys(_original, _gradient)) { Load(_original); Send(); }
+            if (Live && (!SameKeys(_original, _gradient) || _originalEvenLab != _stops.EvenLab))
+            {
+                Load(_original, _originalEvenLab);
+                Send();
+            }
             Close();
         }
 
@@ -126,10 +125,11 @@ namespace Thry.ThryEditor
             EditorApplication.delayCall += () => { if (this) Close(); };
         }
 
-        void Load(Gradient gradient)
+        void Load(Gradient gradient, bool evenLab)
         {
             _gradient.SetKeys(gradient.colorKeys, gradient.alphaKeys); _gradient.mode = gradient.mode;
             GradientKeyColors.Init(_editor, _gradient, _hdr, _colorSpace);
+            _stops.Sync(evenLab);
             Repaint();
         }
 
@@ -139,14 +139,7 @@ namespace Thry.ThryEditor
             if (!Live) return;
             // Unity 6.0 to 6.3 compare only colors when a GradientField's value is set, so a moved key would not be sent.
             // Like Unity's own picker, send the change whatever the comparison says.
-            var copy = Copy(_gradient);
-            var previous = _field.value;
-            _field.SetValueWithoutNotify(copy);
-            using (var e = ChangeEvent<Gradient>.GetPooled(previous, copy))
-            {
-                e.target = _field;
-                _field.SendEvent(e);
-            }
+            _field.SetGradient(Copy(_gradient), _stops.EvenLab);
         }
 
         static Gradient Copy(Gradient source)
@@ -164,7 +157,8 @@ namespace Thry.ThryEditor
         // Rebuilding the keys ends an open key color session, so an undo that left this gradient alone keeps them.
         void OnUndoRedo() => EditorApplication.delayCall += () =>
         {
-            if (this && Live && _field.value is Gradient current && !SameKeys(current, _gradient)) Load(current);
+            if (this && Live && _field.value is Gradient current && (!SameKeys(current, _gradient) || _field.EvenLab != _stops.EvenLab))
+                Load(current, _field.EvenLab);
         };
     }
 }

@@ -24,6 +24,8 @@ namespace Thry.ThryEditor
                 if (!string.IsNullOrEmpty(saved)) settings = Parser.Deserialize<TextureData>(saved) ?? settings;
             }
             var assignedSettings = RetainedGradientOutput.Load(property.MaterialProperty.textureValue);
+            // Interpolation follows the saved ramp, even when the shader fixes its texture dimensions.
+            settings.evenLabGradient = assignedSettings?.settings?.evenLabGradient ?? false;
             if (assignedSettings != null)
             {
                 direction = Mathf.Clamp(assignedSettings.direction, 0, 2);
