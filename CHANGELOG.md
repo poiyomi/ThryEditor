@@ -1,3 +1,7 @@
+# [2.74.5]
+## Changes
+- Optimize Mesh Data is now turned off during Avatar Uploads, fixing an issue where some mesh channels were missing. This is important for Material Swap configurations.
+
 # [2.74.4]
 ## Changes
 - Added a guard to prevent the VRChat SDK from clearing the VRC Fallback Tag from our scripts unless a material is switched to a shader not using ThryEditor.
