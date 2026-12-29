@@ -38,13 +38,13 @@ namespace Thry.ThryEditor.TexturePacker
             }
         }
 
-        [MenuItem("Assets/Thry/Textures/Open in Texture Packer")]
+        [MenuItem("Assets/Thry/Textures/Open in Texture Studio")]
         public static void OpenTexturePackerWithOneTexture()
         {
             Open(Selection.activeObject as Texture2D);
         }
 
-        [MenuItem("Assets/Thry/Textures/Open in Texture Packer", true)]
+        [MenuItem("Assets/Thry/Textures/Open in Texture Studio", true)]
         public static bool OpenTexturePackerWithOneTextureValidate()
         {
             return Selection.activeObject is Texture2D;
@@ -111,7 +111,7 @@ namespace Thry.ThryEditor.TexturePacker
         {
             s_instance = (NodeGUI)GetWindow(typeof(NodeGUI));
             s_instance.minSize = new Vector2(MIN_WIDTH, MIN_HEIGHT);
-            s_instance.titleContent = new GUIContent("Thry Texture Packer");
+            s_instance.titleContent = new GUIContent("Texture Studio");
             s_instance.OnSave = null; // clear save callback
             if (s_instance.ListenerKeepsOutput && s_instance.OnChange != null) s_instance._outputTexture = null;
             s_instance.ListenerKeepsOutput = false;
@@ -139,7 +139,7 @@ namespace Thry.ThryEditor.TexturePacker
                     {
                         int loaded = TexturePackerConfig.GetImporterLoadingProgress(out int total);
                         float progress = total == 0 ? 0f : (float)loaded / total;
-                        if (EditorUtility.DisplayCancelableProgressBar("Thry Texture Packer", total == 0 ? "Scanning project for previous packer configs…" : $"Scanning textures ({loaded}/{total})", progress)) break;
+                        if (EditorUtility.DisplayCancelableProgressBar("Texture Studio", total == 0 ? "Scanning project for previous packer configs…" : $"Scanning textures ({loaded}/{total})", progress)) break;
                         TexturePackerConfig.LoadImportersBatch();
                     }
                 }

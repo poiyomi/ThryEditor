@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Thry.ThryEditor.Helpers;
 using UnityEditor;
 using UnityEngine;
 
@@ -55,12 +56,24 @@ namespace Thry.ThryEditor.TexturePacker
                     Mathf.Clamp(config.FileOutput.Resolution.y, 1, maximum));
                 return;
             }
-            int width = 16;
-            int height = 16;
+            int width = 0;
+            int height = 0;
+            int sizeSource = config.FileOutput.SizeSource;
+            if (sizeSource > 0 && sizeSource <= config.Sources.Length)
+            {
+                config.Sources[sizeSource - 1].FindMaxSize(ref width, ref height);
+                if (width > 0)
+                {
+                    float scale = Mathf.Min(1, 8192f / Mathf.Max(width, height));
+                    config.FileOutput.Resolution = new Vector2Int(Mathf.Max(1, Mathf.RoundToInt(width * scale)), Mathf.Max(1, Mathf.RoundToInt(height * scale)));
+                    return;
+                }
+            }
             foreach (PackerSource source in config.Sources)
             {
                 source.FindMaxSize(ref width, ref height);
             }
+            if (width == 0 && config.Sources.Any(source => source.InputType == InputType.Gradient)) width = height = 512;
             // round up to nearest power of 2
             width = Mathf.NextPowerOfTwo(width);
             height = Mathf.NextPowerOfTwo(height);
@@ -119,6 +132,38 @@ namespace Thry.ThryEditor.TexturePacker
             return false;
         }
 
+        internal static Texture2D BakeGradient(Gradient gradient, Vector2Int size, bool radial, float angle, bool evenLab)
+        {
+            RequireSupportedHardware();
+            int width = Mathf.Clamp(size.x, 1, 8192), height = Mathf.Clamp(size.y, 1, 8192), steps = Mathf.Max(width, height);
+            Texture2D ramp = Converter.GradientToTexture(gradient, steps, 1, false, linear: true, evenLab: evenLab);
+            RenderTexture target = RenderTexture.GetTemporary(new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB64, 0) { sRGB = false, enableRandomWrite = true });
+            RenderTexture previousActive = RenderTexture.active;
+            try
+            {
+                int kernel = PackShader.FindKernel("CS_Gradient");
+                PackShader.SetTexture(kernel, "Result", target);
+                PackShader.SetTexture(kernel, "Gradient_Ramp", ramp);
+                PackShader.SetFloat("Width", width);
+                PackShader.SetFloat("Height", height);
+                PackShader.SetFloat("Gradient_Steps", steps);
+                PackShader.SetFloat("Gradient_Radial", radial ? 1 : 0);
+                PackShader.SetVector("Gradient_Direction", new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)));
+                PackShader.Dispatch(kernel, (width + 7) / 8, (height + 7) / 8, 1);
+                RenderTexture.active = target;
+                var texture = new Texture2D(width, height, TextureFormat.RGBA64, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                texture.Apply();
+                return texture;
+            }
+            finally
+            {
+                RenderTexture.active = previousActive;
+                RenderTexture.ReleaseTemporary(target);
+                UnityEngine.Object.DestroyImmediate(ramp);
+            }
+        }
+
         public static Texture2D Pack(TexturePackerConfig config)
         {
             using (PackerSource.KeepDecodedSources(config.Sources)) return PackInternal(config);
@@ -156,6 +201,8 @@ namespace Thry.ThryEditor.TexturePacker
             ComputeBuffer outputsBuffer = null;
             Texture2D[] inputs = new Texture2D[config.Sources.Length];
             FilterMode[] inputFilters = new FilterMode[inputs.Length];
+            TextureWrapMode[] inputWraps = new TextureWrapMode[inputs.Length];
+            Vector4[] inputFits = new Vector4[16];
 
             // Must wrap the following in a try/finally to prevent memory leaks. Otherwise,
             // connectionsBuffer and outputsBuffer are released into memory, which can
@@ -191,8 +238,13 @@ namespace Thry.ThryEditor.TexturePacker
                     Texture2D input = config.Sources[i].ComputeShaderTexture;
                     if (input != null && input != Texture2D.whiteTexture)
                     {
-                        inputs[i] = input; inputFilters[i] = input.filterMode;
+                        inputs[i] = input; inputFilters[i] = input.filterMode; inputWraps[i] = input.wrapMode;
                         input.filterMode = config.Sources[i].FilterMode;
+                        if (config.Sources[i].InputType == InputType.Texture && config.Sources[i].Fit != SourceFit.Stretch)
+                        {
+                            inputFits[i] = new Vector4((int)config.Sources[i].Fit, input.width, input.height, 0);
+                            if (config.Sources[i].Fit == SourceFit.Tile) input.wrapMode = TextureWrapMode.Repeat;
+                        }
                     }
                     PackShader.SetTexture(0, string.Format(inputNameFormat, i), input);
                 }
@@ -200,6 +252,7 @@ namespace Thry.ThryEditor.TexturePacker
                 {
                     PackShader.SetTexture(0, string.Format(inputNameFormat, i), Texture2D.blackTexture); // dummy textures for unused slots
                 }
+                PackShader.SetVectorArray("InputFit", inputFits);
                 // Vectors because int and float arrays are broken in compute shaders
                 PackShader.SetVectorArray("InputTextureIsValid", config.Sources.Select(s => s.ComputeShaderTextureIsValid ? Vector4.one : Vector4.zero).ToArray());
 
@@ -253,7 +306,7 @@ namespace Thry.ThryEditor.TexturePacker
             {
                 connectionsBuffer?.Release();
                 outputsBuffer?.Release();
-                for (int i = inputs.Length - 1; i >= 0; i--) if (inputs[i] != null) inputs[i].filterMode = inputFilters[i];
+                for (int i = inputs.Length - 1; i >= 0; i--) if (inputs[i] != null) { inputs[i].filterMode = inputFilters[i]; inputs[i].wrapMode = inputWraps[i]; }
                 RenderTexture.active = previousActive;
                 if (!completed && atlas != null) UnityEngine.Object.DestroyImmediate(atlas);
                 if (ownedTarget != null) { ownedTarget.Release(); UnityEngine.Object.DestroyImmediate(ownedTarget); }
@@ -368,7 +421,7 @@ namespace Thry.ThryEditor.TexturePacker
             if (PackShader == null) throw new InvalidOperationException("The texture packing shader is missing. Reimport the shader package before packing textures.");
         }
 
-        public static TextureImporter Save(Texture2D texture, TexturePackerConfig config, string overwriteName = null, bool storeConfig = true)
+        public static TextureImporter Save(Texture2D texture, TexturePackerConfig config, string overwriteName = null, bool storeConfig = true, Action<int, int> onPngShrunk = null)
         {
             config.RequireResolvedSources();
             string path;
@@ -400,9 +453,18 @@ namespace Thry.ThryEditor.TexturePacker
             byte[] bytes = null;
             switch (config.FileOutput.SaveType)
             {
-                case SaveType.PNG: bytes = texture.EncodeToPNG(); break;
+                case SaveType.PNG:
+                    bytes = texture.EncodeToPNG();
+                    if (config.FileOutput.SmallerPng)
+                    {
+                        int before = bytes.Length;
+                        bytes = PngOptimizer.Shrink(bytes);
+                        if (bytes.Length < before) onPngShrunk?.Invoke(before, bytes.Length);
+                    }
+                    break;
                 case SaveType.JPG: bytes = texture.EncodeToJPG(config.FileOutput.SaveQuality); break;
                 case SaveType.EXR: bytes = texture.EncodeToEXR(); break;
+                case SaveType.TGA: bytes = texture.EncodeToTGA(); break;
             }
             return AtomicTextureExport.Write(path, bytes, assetPath =>
             {

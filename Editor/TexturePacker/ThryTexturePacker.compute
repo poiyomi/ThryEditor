@@ -16,6 +16,7 @@ float2 Offset;
 Texture2D<float4> Inputs[16];
 SamplerState sampler_Inputs[16];
 float4 InputTextureIsValid[16];
+float4 InputFit[16]; // mode, width, height
 
 struct Connection
 {
@@ -24,6 +25,7 @@ struct Connection
 	int ToChannel;
 	int RemapMode;
 	float4 Remapping;
+	int BlendMode;
 };
 
 StructuredBuffer<Connection> Connections;
@@ -41,8 +43,12 @@ StructuredBuffer<OutputChannel> OutputChannels;
 // blendmodes
 // 0 = add
 // 1 = multiply
-// 3 = max
-// 4 = min
+// 2 = max
+// 3 = min
+// 4 = subtract
+// 5 = divide
+// 6 = average
+// 7 = overlay
 
 float SampleTexture(Texture2D<float4> tex, SamplerState texSampler, int channel, float2 uv)
 {
@@ -104,7 +110,22 @@ float BlendValue(float base, float blend, int mode)
 	else if (mode == 1) return base * blend;
 	else if (mode == 2) return max(base, blend);
 	else if (mode == 3) return min(base, blend);
+	else if (mode == 4) return base - blend;
+	else if (mode == 5) return blend == 0 ? 1 : base / blend;
+	else if (mode == 6) return (base + blend) * 0.5;
+	else if (mode == 7) return base < 0.5 ? 2 * base * blend : 1 - 2 * (1 - base) * (1 - blend);
 	else return blend;
+}
+
+float2 FitUV(float4 fit, float2 uv, out bool covered)
+{
+	covered = true;
+	if (fit.x == 0) return uv;
+	float2 pixel = uv * float2(Width, Height);
+	if (fit.x == 1) return pixel / fit.yz;
+	uv = (pixel - floor((float2(Width, Height) - fit.yz) * 0.5)) / fit.yz;
+	covered = all(uv >= 0) && all(uv < 1);
+	return clamp(uv, 0.5 / fit.yz, 1 - 0.5 / fit.yz);
 }
 
 float4 SetChannelOnVec4(float4 vec, int channel, float value)
@@ -145,17 +166,33 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 		Connection conn = Connections[i];
 		if(conn.FromTextureIndex >= 0 && conn.FromChannel != 5 && InputTextureIsValid[conn.FromTextureIndex].x == 1) // 5 = None
 		{
-			float value = SampleTexture(conn.FromTextureIndex, conn.FromChannel, uv);
+			bool covered;
+			float2 sourceUv = FitUV(InputFit[conn.FromTextureIndex], uv, covered);
+			if(!covered)
+			{
+				// Black around a centered base, see-through around a centered layer
+				if(pixelSet[conn.ToChannel] == 0)
+				{
+					pixelSet = SetChannelOnVec4(pixelSet, conn.ToChannel, 1);
+					pixel = SetChannelOnVec4(pixel, conn.ToChannel, 0);
+				}
+				continue;
+			}
+			float value = SampleTexture(conn.FromTextureIndex, conn.FromChannel, sourceUv);
 			if(conn.RemapMode == 1) // Range to Range
 			{
 				value = Remap(value, conn.Remapping);
+			}
+			else if(conn.RemapMode == 2) // Invert
+			{
+				value = 1 - value;
 			}
 			if(pixelSet[conn.ToChannel] == 0)
 			{
 				pixelSet = SetChannelOnVec4(pixelSet, conn.ToChannel, 1);
 			}else
 			{
-				value = BlendValue(pixel[conn.ToChannel], value, OutputChannels[conn.ToChannel].BlendMode);
+				value = BlendValue(pixel[conn.ToChannel], value, conn.BlendMode);
 			}
 			pixel = SetChannelOnVec4(pixel, conn.ToChannel, value);
 		}
@@ -290,4 +327,22 @@ void CS_ChannelLerper(uint3 id : SV_DispatchThreadID)
 		+ lerp(0, color.a, Channels_Strength_A.w);
 	res += Channels_Add;
 	Result[id.xy] = res;
+}
+
+#pragma kernel CS_Gradient
+
+Texture2D<float4> Gradient_Ramp;
+float Gradient_Steps;
+float Gradient_Radial;
+float2 Gradient_Direction;
+
+[numthreads(8, 8, 1)]
+void CS_Gradient(uint3 id : SV_DispatchThreadID)
+{
+	float2 p = id.xy / max(1, float2(Width, Height) - 1) - 0.5;
+	float t = Gradient_Radial ? length(p) * 2
+		: dot(p, Gradient_Direction) / (abs(Gradient_Direction.x) + abs(Gradient_Direction.y)) + 0.5;
+	float ramp = saturate(t) * (Gradient_Steps - 1);
+	int from = (int)ramp;
+	Result[id.xy] = lerp(Gradient_Ramp.Load(int3(from, 0, 0)), Gradient_Ramp.Load(int3(min(from + 1, (int)Gradient_Steps - 1), 0, 0)), ramp - from);
 }

@@ -1295,8 +1295,8 @@ namespace Thry
             Application.OpenURL("https://www.twitter.com/thryrallo");
         }
 
-        [MenuItem("Poi/Thry/Texture Packer", priority = 1)]
-        static void MenuTexturePacker()
+        [MenuItem("Poi/Texture Studio", priority = 15)]
+        static void MenuTextureStudio()
         {
             ThryEditor.TexturePacker.NodeGUI.Open();
         }

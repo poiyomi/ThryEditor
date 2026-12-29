@@ -11,13 +11,14 @@ namespace Thry.ThryEditor.TexturePacker
 {
     public enum TextureChannelIn { R, G, B, A, Max, None }
     public enum TextureChannelOut { R, G, B, A, None }
-    public enum BlendMode { Add, Multiply, Max, Min }
+    public enum BlendMode { Add, Multiply, Max, Min, Subtract, Divide, Average, Overlay }
     public enum InvertMode { None, Invert}
-    public enum SaveType { PNG, JPG, EXR}
+    public enum SaveType { PNG, JPG, EXR, TGA }
     public enum InputType { Texture, Color, Gradient }
-    public enum GradientDirection { Horizontal, Vertical }
+    public enum GradientDirection { Horizontal, Vertical, Angled, Radial }
+    public enum SourceFit { Stretch, Tile, Center }
     public enum KernelPreset { None, Custom, EdgeDetection, Sharpen, GaussianBlur3x3, GaussianBlur5x5 }
-    public enum RemapMode { None, RangeToRange }
+    public enum RemapMode { None, RangeToRange, Invert }
 
     public static class SaveTypeExtensions
     {
@@ -28,6 +29,7 @@ namespace Thry.ThryEditor.TexturePacker
                 case SaveType.PNG: return ".png";
                 case SaveType.JPG: return ".jpg";
                 case SaveType.EXR: return ".exr";
+                case SaveType.TGA: return ".tga";
                 default: return ".png";
             }
         }
@@ -88,6 +90,8 @@ namespace Thry.ThryEditor.TexturePacker
         public int SaveQuality;
         public Vector2Int Resolution;
         public bool CustomResolution;
+        public int SizeSource; // 0 is automatic, otherwise the source number
+        public bool SmallerPng;
 
         public FileOutput(string saveFolder, string fileName, SaveType saveType, ColorSpace colorSpace, FilterMode filterMode, bool alphaIsTransparency, int saveQuality, Vector2Int resolution)
         {
@@ -114,6 +118,8 @@ namespace Thry.ThryEditor.TexturePacker
                 Resolution
             );
             copy.CustomResolution = CustomResolution;
+            copy.SizeSource = SizeSource;
+            copy.SmallerPng = SmallerPng;
             return copy;
         }
     }
@@ -152,6 +158,7 @@ namespace Thry.ThryEditor.TexturePacker
     [Serializable]
     public struct OutputTarget
     {
+        // Only read from setups older than Connection.BlendMode
         public BlendMode BlendMode;
         public InvertMode Invert;
         public float Fallback;
@@ -172,6 +179,8 @@ namespace Thry.ThryEditor.TexturePacker
         public Gradient Gradient;
         public bool EvenLabGradient;
         public GradientDirection GradientDirection;
+        public float GradientAngle = 45;
+        public SourceFit Fit;
 
         public Texture2D GradientTexture;
         public Texture2D ImageTexture;
@@ -261,7 +270,9 @@ namespace Thry.ThryEditor.TexturePacker
             if (GradientTexture != null && GradientTexture.width == size.x && GradientTexture.height == size.y) return;
             if (Gradient == null) Gradient = new Gradient();
             ReleaseGeneratedTexture(GradientTexture);
-            GradientTexture = BakeGradient(Gradient, size, GradientDirection == GradientDirection.Vertical, EvenLabGradient);
+            GradientTexture = GradientDirection == GradientDirection.Horizontal || GradientDirection == GradientDirection.Vertical
+                ? BakeGradient(Gradient, size, GradientDirection == GradientDirection.Vertical, EvenLabGradient)
+                : Packer.BakeGradient(Gradient, size, GradientDirection == GradientDirection.Radial, GradientAngle, EvenLabGradient);
         }
 
         // GradientToTexture is slow at large sizes, so bake one line
@@ -487,7 +498,7 @@ namespace Thry.ThryEditor.TexturePacker
 
         public void FindMaxSize(ref int width, ref int height)
         {
-            if (Texture == null) return;
+            if (InputType != InputType.Texture || Texture == null) return;
             width = Mathf.Max(width, UncompressedTexture.width);
             height = Mathf.Max(height, UncompressedTexture.height);
         }
@@ -501,16 +512,26 @@ namespace Thry.ThryEditor.TexturePacker
         public TextureChannelOut ToChannel;
         public RemapMode RemappingMode;
         public Vector4 Remapping;
+        public BlendMode BlendMode;
 
         public Connection(int fromTex = -1, TextureChannelIn from = TextureChannelIn.None,
                       TextureChannelOut to = TextureChannelOut.None, RemapMode remapMode = RemapMode.None,
-                      Vector4 remap = default)
+                      Vector4 remap = default, BlendMode blendMode = BlendMode.Max)
         {
             FromTextureIndex = fromTex;
             FromChannel = from;
             ToChannel = to;
             RemappingMode = remapMode;
             Remapping = remap == default ? new Vector4(0, 1, 0, 1) : remap;
+            BlendMode = blendMode;
+        }
+
+        internal bool IsInverted => RemappingMode == RemapMode.Invert || RemappingMode == RemapMode.RangeToRange && Remapping.z > Remapping.w;
+
+        internal void ToggleInvert()
+        {
+            if (RemappingMode == RemapMode.RangeToRange) Remapping = new Vector4(Remapping.x, Remapping.y, Remapping.w, Remapping.z);
+            else RemappingMode = RemappingMode == RemapMode.Invert ? RemapMode.None : RemapMode.Invert;
         }
     }
 }

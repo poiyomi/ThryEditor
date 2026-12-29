@@ -20,7 +20,7 @@ namespace Thry.ThryEditor.TexturePacker
 
         void RememberShownConfig() => _shownConfig = _config == null ? null : JsonUtility.ToJson(_config);
 
-        const string SettingsUndoName = "Change texture studio settings";
+        const string SettingsUndoName = "Change Texture Studio settings";
 
         public void CreateGUI()
         {
@@ -39,7 +39,7 @@ namespace Thry.ThryEditor.TexturePacker
             rootVisualElement.AddToClassList("thry-texture-workspace");
             rootVisualElement.AddToClassList("thry-studio-graph-window");
             minSize = new Vector2(600, 400);
-            titleContent = new GUIContent(RetainedText.Get("studio_title", "Texture studio"));
+            titleContent = new GUIContent(RetainedText.Get("studio_title", "Texture Studio"));
             BuildGraphWorkspace();
             UpdateRetainedPreview();
             if (_outputTexture == null) QueuePack();
@@ -90,6 +90,8 @@ namespace Thry.ThryEditor.TexturePacker
                 var field = new ObjectField { objectType = typeof(Texture2D), allowSceneObjects = false, value = source.ImageTexture };
                 field.RegisterValueChangedCallback(e => { Undo.RecordObject(this, "Choose texture source"); source.SetInputTexture(e.newValue as Texture2D); root.Clear(); BuildSourceValue(root, source); QueuePack(); });
                 root.Add(field);
+                AddEnum(root, RetainedText.Get("studio_fit", "Fit"), source.Fit, v => source.Fit = v)
+                    .tooltip = RetainedText.Get("studio_fit_tip", "How a texture fills an output of another size. Tile and Center keep its pixels at their original size.");
                 if (source.MissingImageReference)
                 {
                     var hint = new Label(RetainedText.Get("studio_missing_source_hint", "Source missing. Reassign it, or clear it to use the fallback.")); hint.style.whiteSpace = WhiteSpace.Normal; root.Add(hint);
@@ -115,7 +117,19 @@ namespace Thry.ThryEditor.TexturePacker
                 };
                 field.RegisterValueChangedCallback(e => { Undo.RecordObject(this, "Change source gradient"); source.Gradient = e.newValue; source.EvenLabGradient = field.EvenLab; update(); QueuePack(); });
                 root.Add(field);
-                AddEnum(root, RetainedText.Get("studio_direction", "Direction"), source.GradientDirection, v => { source.GradientDirection = v; update(); });
+                var angle = new Slider(RetainedText.Get("studio_angle", "Angle"), 0, 360) { value = source.GradientAngle, showInputField = true };
+                angle.SetEnabled(source.GradientDirection == GradientDirection.Angled);
+                angle.RegisterValueChangedCallback(e =>
+                {
+                    Undo.RecordObject(this, SettingsUndoName);
+                    source.GradientAngle = e.newValue;
+                    // The delayed pack bakes it once the drag settles
+                    if (source.GradientTexture != null) DestroyImmediate(source.GradientTexture);
+                    source.GradientTexture = null;
+                    QueuePack();
+                });
+                AddEnum(root, RetainedText.Get("studio_direction", "Direction"), source.GradientDirection, v => { source.GradientDirection = v; angle.SetEnabled(v == GradientDirection.Angled); update(); });
+                root.Add(angle);
             }
         }
 
@@ -131,10 +145,10 @@ namespace Thry.ThryEditor.TexturePacker
                 rebuild = () =>
                 {
                     routes.Clear();
-                    for (int j = 0; j < _config.Connections.Count; j++)
+                    var layers = Enumerable.Range(0, _config.Connections.Count).Where(j => (int)_config.Connections[j].ToChannel == output).ToArray();
+                    for (int layer = 0; layer < layers.Length; layer++)
                     {
-                        int routeIndex = j;
-                        if ((int)_config.Connections[j].ToChannel != output) continue;
+                        int position = layer, routeIndex = layers[layer];
                         var route = new VisualElement();
                         route.AddToClassList("thry-studio-route");
                         routes.Add(route);
@@ -144,22 +158,35 @@ namespace Thry.ThryEditor.TexturePacker
                             edit(box);
                             _config.Connections[routeIndex] = box.Value;
                         };
-                        var connection = _config.Connections[j];
+                        Action<string, Action> restructure = (undo, edit) => { Undo.RecordObject(this, undo); edit(); root.Clear(); BuildAdvancedRouting(root); QueuePack(); };
+                        Action<int> swap = other => restructure("Reorder texture layers", () =>
+                            (_config.Connections[routeIndex], _config.Connections[layers[other]]) = (_config.Connections[layers[other]], _config.Connections[routeIndex]));
+                        var connection = _config.Connections[routeIndex];
+                        var heading = new VisualElement(); heading.AddToClassList("thry-studio-layer-heading"); route.Add(heading);
+                        heading.Add(new Label(position == 0 ? RetainedText.Get("studio_base_layer", "Base") : RetainedText.Get("studio_layer", "Layer") + " " + (position + 1)));
+                        if (layers.Length > 1)
+                        {
+                            var up = new Button(() => swap(position - 1)) { text = "\u2191", tooltip = RetainedText.Get("studio_layer_earlier", "Move earlier") };
+                            var down = new Button(() => swap(position + 1)) { text = "\u2193", tooltip = RetainedText.Get("studio_layer_later", "Move later") };
+                            up.SetEnabled(position > 0); down.SetEnabled(position < layers.Length - 1);
+                            heading.Add(up); heading.Add(down);
+                        }
+                        heading.Add(new Button(() => restructure("Disconnect texture channel", () => _config.Connections.RemoveAt(routeIndex))) { text = "\u00d7", tooltip = RetainedText.Get("studio_remove_source", "Remove source") });
+                        if (position > 0) AddEnum(route, RetainedText.Get("studio_blend", "Blend"), connection.BlendMode, v => change(b => b.Value.BlendMode = v));
                         var source = new DropdownField(RetainedText.Get("studio_source", "Source"), Enumerable.Range(1, _config.Sources.Length).Select(n => RetainedText.Get("studio_source", "Source") + " " + n).ToList(), Mathf.Clamp(connection.FromTextureIndex, 0, _config.Sources.Length - 1));
                         RetainedWindow.Dropdown(source);
                         source.RegisterValueChangedCallback(e => { Undo.RecordObject(this, SettingsUndoName); change(b => b.Value.FromTextureIndex = source.index); QueuePack(); });
                         route.Add(source);
                         AddEnum(route, RetainedText.Get("studio_channel", "Channel"), connection.FromChannel, v => change(b => b.Value.FromChannel = v));
-                        AddEnum(route, RetainedText.Get("studio_remap", "Remap"), connection.RemappingMode, v => change(b => b.Value.RemappingMode = v));
                         var range = new Vector4Field(RetainedText.Get("studio_range", "Input / output range")) { value = connection.Remapping };
+                        range.SetEnabled(connection.RemappingMode == RemapMode.RangeToRange);
+                        AddEnum(route, RetainedText.Get("studio_remap", "Remap"), connection.RemappingMode, v => { change(b => b.Value.RemappingMode = v); range.SetEnabled(v == RemapMode.RangeToRange); });
                         range.RegisterValueChangedCallback(e => { Undo.RecordObject(this, SettingsUndoName); change(b => b.Value.Remapping = e.newValue); QueuePack(); });
                         route.Add(range);
-                        route.Add(new Button(() => { Undo.RecordObject(this, "Disconnect texture channel"); _config.Connections.RemoveAt(routeIndex); root.Clear(); BuildAdvancedRouting(root); QueuePack(); }) { text = RetainedText.Get("studio_remove_source", "Remove source") });
                     }
                 };
                 rebuild();
-                channel.Add(new Button(() => { Undo.RecordObject(this, "Connect texture channel"); _config.Connections.Add(new Connection(Mathf.Min(output, _config.Sources.Length - 1), (TextureChannelIn)output, (TextureChannelOut)output)); root.Clear(); BuildAdvancedRouting(root); QueuePack(); }) { text = RetainedText.Get("studio_add_source", "Add source") });
-                AddEnum(channel, RetainedText.Get("studio_combine", "Combine"), _config.Targets[i].BlendMode, v => _config.Targets[output].BlendMode = v);
+                channel.Add(new Button(() => { Undo.RecordObject(this, "Connect texture channel"); _config.Connections.Add(new Connection(Mathf.Min(output, _config.Sources.Length - 1), (TextureChannelIn)output, (TextureChannelOut)output, blendMode: _config.NewLayerBlend((TextureChannelOut)output))); root.Clear(); BuildAdvancedRouting(root); QueuePack(); }) { text = RetainedText.Get("studio_add_source", "Add source") });
                 AddEnum(channel, RetainedText.Get("studio_invert", "Invert"), _config.Targets[i].Invert, v => _config.Targets[output].Invert = v);
                 AddNumber(channel, RetainedText.Get("studio_when_empty", "When empty"), _config.Targets[i].Fallback, v => _config.Targets[output].Fallback = Mathf.Clamp01(v));
             }
@@ -228,18 +255,26 @@ namespace Thry.ThryEditor.TexturePacker
         void BuildOutput(VisualElement root)
         {
             var output = _config.FileOutput;
-            var sizing = new DropdownField(RetainedText.Get("studio_sizing", "Sizing"), new System.Collections.Generic.List<string> { RetainedText.Get("automatic", "Automatic"), RetainedText.Get("custom", "Custom") }, output.CustomResolution ? 1 : 0);
+            var sizing = new DropdownField(RetainedText.Get("studio_sizing", "Sizing"), new[] { RetainedText.Get("automatic", "Automatic") }
+                .Concat(Enumerable.Range(1, _config.Sources.Length).Select(n => RetainedText.Get("studio_same_as", "Same as source") + " " + n))
+                .Append(RetainedText.Get("custom", "Custom")).ToList(), output.CustomResolution ? _config.Sources.Length + 1 : Mathf.Clamp(output.SizeSource, 0, _config.Sources.Length));
             RetainedWindow.Dropdown(sizing); root.Add(sizing);
             var size = new Vector2IntField(RetainedText.Get("studio_resolution", "Resolution")) { value = output.Resolution };
-            sizing.tooltip = RetainedText.Get("studio_automatic_size_tip", "Automatic uses the largest source width and height, rounds each up to a power of two, and limits each to 4096. Choose Custom for a different size.");
+            sizing.tooltip = RetainedText.Get("studio_automatic_size_tip", "Automatic uses the largest source width and height, rounds each up to a power of two, and limits each to 4096. Same as source keeps that texture's exact size.");
             size.SetEnabled(output.CustomResolution);
-            sizing.RegisterValueChangedCallback(e => { Undo.RecordObject(this, SettingsUndoName); output.CustomResolution = sizing.index == 1; size.SetEnabled(output.CustomResolution); QueuePack(); });
+            sizing.RegisterValueChangedCallback(e => { Undo.RecordObject(this, SettingsUndoName); output.CustomResolution = sizing.index == _config.Sources.Length + 1; output.SizeSource = output.CustomResolution ? 0 : sizing.index; size.SetEnabled(output.CustomResolution); QueuePack(); });
             size.Query<IntegerField>().ForEach(field => field.isDelayed = true);
             size.RegisterValueChangedCallback(e => { Undo.RecordObject(this, SettingsUndoName); output.CustomResolution = true; sizing.SetValueWithoutNotify(RetainedText.Get("custom", "Custom")); output.Resolution = new Vector2Int(Mathf.Clamp(e.newValue.x, 1, 8192), Mathf.Clamp(e.newValue.y, 1, 8192)); size.SetValueWithoutNotify(output.Resolution); QueuePack(); });
             root.Add(size);
             var filename = new TextField(RetainedText.Get("name", "Name")) { value = output.FileName, isDelayed = true };
             filename.RegisterValueChangedCallback(e => { Undo.RecordObject(this, SettingsUndoName); output.FileName = e.newValue; RememberShownConfig(); });
             root.Add(filename);
+            if (PngOptimizer.IsAvailable)
+            {
+                var smaller = AddToggle(root, RetainedText.Get("studio_smaller_png", "Smaller PNG"), output.SmallerPng, v => output.SmallerPng = v, pack: false);
+                smaller.tooltip = RetainedText.Get("studio_smaller_png_tip", "Shrinks the saved file without changing any pixels. Large textures take a few seconds longer to save.");
+                smaller.SetEnabled(output.SaveType == SaveType.PNG);
+            }
 
             var advice = new VisualElement(); root.Add(advice);
             Action updateAdvice = () =>
@@ -247,8 +282,12 @@ namespace Thry.ThryEditor.TexturePacker
                 advice.Clear();
                 if (output.SaveType == SaveType.JPG)
                     advice.Add(new HelpBox(RetainedText.Get("studio_jpeg_mask_warning", "JPEG loses the Alpha channel and adds compression artifacts. Use PNG to keep all four masks."), HelpBoxMessageType.Warning));
-                if (output.SaveType == SaveType.PNG && output.ColorSpace == ColorSpace.Linear && !output.AlphaIsTransparency)
-                    StudioHint(advice, "studio_mask_settings_help", "PNG keeps all four masks. Alpha is saved as mask data.");
+                bool keepsAlpha = output.SaveType == SaveType.PNG || output.SaveType == SaveType.TGA;
+                if (keepsAlpha && output.ColorSpace == ColorSpace.Linear && !output.AlphaIsTransparency)
+                {
+                    var help = StudioHint(advice, "studio_mask_settings_help", "PNG keeps all four masks. Alpha is saved as mask data.");
+                    help.text = help.text.Replace("PNG", output.SaveType.ToString());
+                }
                 else
                 {
                     StudioHint(advice, "studio_mask_settings_recommendation", "For masks, use PNG, Linear color space, and turn off Alpha is transparency.");
@@ -276,13 +315,14 @@ namespace Thry.ThryEditor.TexturePacker
             updateAdvice();
         }
 
-        void AddEnum<T>(VisualElement root, string label, T value, Action<T> set) where T : struct
+        DropdownField AddEnum<T>(VisualElement root, string label, T value, Action<T> set) where T : struct
         {
             var values = Enum.GetValues(typeof(T)).Cast<T>().ToArray();
             var field = new DropdownField(label, values.Select(item => RetainedText.EnumCaption(typeof(T), item.ToString())).ToList(), Array.IndexOf(values, value));
             RetainedWindow.Dropdown(field);
             field.RegisterValueChangedCallback(e => { if (field.index < 0 || field.index >= values.Length) return; Undo.RecordObject(this, SettingsUndoName); set(values[field.index]); QueuePack(); });
             root.Add(field);
+            return field;
         }
 
         void AddNumber(VisualElement root, string label, float value, Action<float> set)
@@ -292,11 +332,12 @@ namespace Thry.ThryEditor.TexturePacker
             root.Add(field);
         }
 
-        void AddToggle(VisualElement root, string label, bool value, Action<bool> set, bool pack = true)
+        Toggle AddToggle(VisualElement root, string label, bool value, Action<bool> set, bool pack = true)
         {
             var field = new Toggle(label) { value = value };
             field.RegisterValueChangedCallback(e => { Undo.RecordObject(this, SettingsUndoName); set(e.newValue); if (pack) QueuePack(); else RememberShownConfig(); });
             root.Add(field);
+            return field;
         }
 
         void AddVector(VisualElement root, string label, Vector2 value, Action<Vector2> set)

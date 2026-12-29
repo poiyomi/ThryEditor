@@ -21,6 +21,7 @@ namespace Thry.ThryEditor.TexturePacker
         {
             Undo.undoRedoPerformed -= RestoreStudioGraph;
             Undo.undoRedoPerformed += RestoreStudioGraph;
+            if (_config?.Connections != null) _config.Upgrade();
         }
 
         void RestoreStudioGraph()
@@ -78,6 +79,7 @@ namespace Thry.ThryEditor.TexturePacker
             toolbar.Add(saveAs);
 
             var help = new Label(RetainedText.Get("studio_graph_pin_help", "Drag pins to connect.  Alt-click a pin to remove its wires.  Shift-drag to combine sources.  Delete removes a selected wire."));
+            help.text += "  " + RetainedText.Get("studio_wire_menu_help", "Right-click a wire to blend or invert it.");
             help.text += "  " + RetainedText.Get("studio_pan_help", "Middle-drag to pan the canvas.");
             help.AddToClassList("thry-studio-graph-help"); root.Add(help);
             var workspace = new VisualElement(); workspace.AddToClassList("thry-studio-graph-workspace"); root.Add(workspace);
@@ -139,11 +141,13 @@ namespace Thry.ThryEditor.TexturePacker
             _pendingPack?.Pause();
             _config.RequireResolvedSources();
             Pack();
-            var importer = Packer.Save(_outputTexture, _config);
+            string size = "";
+            var importer = Packer.Save(_outputTexture, _config, onPngShrunk: (before, after) =>
+                size = " · " + EditorUtility.FormatBytes(after) + " (" + EditorUtility.FormatBytes(before) + ")");
             if (importer == null) return false;
             _associatedImporter = importer;
             OnSave?.Invoke(AssetDatabase.LoadAssetAtPath<Texture2D>(importer.assetPath));
-            _retainedStatus.text = RetainedText.Get("studio_saved", "Saved") + " " + importer.assetPath;
+            _retainedStatus.text = RetainedText.Get("studio_saved", "Saved") + " " + importer.assetPath + size;
             _retainedStatus.tooltip = importer.assetPath;
             return true;
         }
@@ -185,10 +189,19 @@ namespace Thry.ThryEditor.TexturePacker
             var existing = _config.Connections.Where(c => c.ToChannel == output).ToArray();
             if (append && existing.Any(c => c.FromTextureIndex == source && c.FromChannel == channel)) return;
             Undo.RecordObject(this, "Connect texture channel");
-            var connection = !append && existing.Length == 1 ? existing[0] : new Connection(source, channel, output);
+            var connection = !append && existing.Length == 1 ? existing[0] : new Connection(source, channel, output, blendMode: _config.NewLayerBlend(output));
             connection.FromTextureIndex = source; connection.FromChannel = channel; connection.ToChannel = output;
             if (!append) _config.Connections.RemoveAll(c => c.ToChannel == output);
             _config.Connections.Add(connection);
+            RefreshGraphRoutingSettings();
+            QueuePack();
+        }
+
+        void EditGraphConnection(int index, Func<Connection, Connection> edit)
+        {
+            if (index < 0 || index >= _config.Connections.Count) return;
+            Undo.RecordObject(this, SettingsUndoName);
+            _config.Connections[index] = edit(_config.Connections[index]);
             RefreshGraphRoutingSettings();
             QueuePack();
         }
@@ -459,6 +472,17 @@ namespace Thry.ThryEditor.TexturePacker
             public override void BuildContextualMenu(ContextualMenuPopulateEvent evt)
             {
                 var edge = evt.target as Edge ?? (evt.target as VisualElement)?.GetFirstAncestorOfType<Edge>();
+                if (edge?.userData is int wire && wire < _owner._config.Connections.Count)
+                {
+                    var connection = _owner._config.Connections[wire];
+                    if (!_owner._config.IsBaseLayer(wire))
+                        foreach (BlendMode mode in Enum.GetValues(typeof(BlendMode)))
+                            evt.menu.AppendAction(RetainedText.Get("studio_blend", "Blend") + "/" + RetainedText.EnumCaption(typeof(BlendMode), mode.ToString()),
+                                action => _owner.EditGraphConnection(wire, c => { c.BlendMode = mode; return c; }),
+                                connection.BlendMode == mode ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
+                    evt.menu.AppendAction(RetainedText.Get("studio_invert", "Invert"), action => _owner.EditGraphConnection(wire, c => { c.ToggleInvert(); return c; }),
+                        connection.IsInverted ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
+                }
                 if (edge != null)
                     evt.menu.AppendAction(RetainedText.Get("studio_disconnect", "Disconnect"), action => DeleteElements(new[] { edge }));
             }

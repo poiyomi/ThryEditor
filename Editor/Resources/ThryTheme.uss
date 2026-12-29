@@ -1533,6 +1533,23 @@
     -unity-font-style: bold;
 }
 
+.thry-studio-layer-heading {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: var(--thry-space-4);
+}
+
+.thry-studio-layer-heading > Label {
+    flex-grow: 1;
+    -unity-font-style: bold;
+}
+
+.thry-studio-layer-heading > .unity-button {
+    width: 24px;
+    padding: 0;
+    margin: 0 0 0 var(--thry-space-4);
+}
+
 .thry-light .thry-studio-route {
     background-color: #c5c5c5;
 }

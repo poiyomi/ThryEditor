@@ -345,7 +345,7 @@ namespace Thry.ThryEditor.Drawers
                     }, true);
                     RefreshRetainedPacker();
                 };
-            }) { text = "Texture Studio", name = "open-texture-studio", tooltip = "Open the texture studio for advanced channel packing." };
+            }) { text = "Texture Studio", name = "open-texture-studio", tooltip = "Open Texture Studio for advanced channel packing." };
             advanced.AddToClassList("thry-packer-studio-action");
             heading.Add(advanced);
             root.RegisterCallback<DetachFromPanelEvent>(e=>{
@@ -367,7 +367,6 @@ namespace Thry.ThryEditor.Drawers
             for (int output = 0; output < 4; output++)
             {
                 var target = config.Targets[output];
-                if (target.BlendMode != TexturePacker.BlendMode.Add) return null;
                 var routes = config.Connections.Where(c => c.FromTextureIndex >= 0 && (int)c.ToChannel == output).ToArray();
                 if (routes.Length > 1) return null;
                 var input = new InlinePackerChannelConfig { Invert = target.Invert == TexturePacker.InvertMode.Invert, Fallback = target.Fallback };
@@ -378,9 +377,11 @@ namespace Thry.ThryEditor.Drawers
                     if (route.FromTextureIndex >= config.Sources.Length) return null;
                     var source = config.Sources[route.FromTextureIndex];
                     if (source != null && source.InputType != TexturePacker.InputType.Texture) return null;
+                    if (source != null && source.Fit != TexturePacker.SourceFit.Stretch) return null;
                     if (source != null) input.Source = source;
                     input.Channel = route.FromChannel;
-                    input.Remapping = route.RemappingMode == TexturePacker.RemapMode.None ? s_RemappingDefault : route.Remapping;
+                    input.Remapping = route.RemappingMode == TexturePacker.RemapMode.None ? s_RemappingDefault
+                        : route.RemappingMode == TexturePacker.RemapMode.Invert ? new Vector4(0, 1, 1, 0) : route.Remapping;
                     sourceIndices[output] = route.FromTextureIndex;
                 }
                 outputs[output] = CopyChannel(input);

@@ -10,6 +10,8 @@ namespace Thry.ThryEditor.TexturePacker
     [Serializable]
     public class TexturePackerConfig
     {
+        const int CurrentVersion = 3;
+
         public int Version;
         public PackerSource[] Sources;
         public OutputTarget[] Targets;
@@ -23,7 +25,7 @@ namespace Thry.ThryEditor.TexturePacker
         public string Serialize()
         {
             var saved = JsonUtility.FromJson<TexturePackerConfig>(JsonUtility.ToJson(this));
-            saved.Version = 2;
+            saved.Version = CurrentVersion;
             foreach (var source in saved.Sources)
             {
                 if (source.ImageTexture != null) source.CaptureImageIdentity();
@@ -53,15 +55,39 @@ namespace Thry.ThryEditor.TexturePacker
                     else if (legacy?.Sources != null && i < legacy.Sources.Length && legacy.Sources[i]?.ImageTexture?.instanceID != 0
                         && legacy.Sources[i]?.ImageTexture != null && source.ImageTexture == null) source.MissingImageReference = true;
                 }
+                config.Upgrade();
                 return config;
             }
             return null;
         }
 
+        // Blending was set per output channel before version 3
+        internal void Upgrade()
+        {
+            if (Version >= 3) return;
+            for (int i = 0; i < Connections.Count; i++)
+            {
+                var connection = Connections[i];
+                int output = (int)connection.ToChannel;
+                if (output < 0 || output >= Targets.Length) continue;
+                connection.BlendMode = Targets[output].BlendMode;
+                Connections[i] = connection;
+            }
+            Version = CurrentVersion;
+        }
+
+        internal BlendMode NewLayerBlend(TextureChannelOut output)
+        {
+            var layers = Connections.Where(c => c.ToChannel == output).ToArray();
+            return layers.Length > 1 ? layers[layers.Length - 1].BlendMode : BlendMode.Max;
+        }
+
+        internal bool IsBaseLayer(int index) => !Connections.Take(index).Any(c => c.ToChannel == Connections[index].ToChannel);
+
         public static TexturePackerConfig GetNewConfig()
         {
             TexturePackerConfig config = new TexturePackerConfig();
-            config.Version = 2;
+            config.Version = CurrentVersion;
             config.Sources = new PackerSource[]
             {
                 new PackerSource(),
