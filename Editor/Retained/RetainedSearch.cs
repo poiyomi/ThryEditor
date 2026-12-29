@@ -263,6 +263,7 @@ namespace Thry.ThryEditor
             // results should land on an actual editable value.
             var input = _results.Query<VisualElement>().ToList().FirstOrDefault(e => e.focusable
                 && !(e is Label) && !(e is Foldout) && e.enabledInHierarchy && IsDisplayed(e) && IsNativeField(e))
+                ?? _results.Q(className: "thry-search-extension")?.Q<Button>()
                 ?? _results.Q<Button>(className: "thry-search-hidden-link");
             if (input == null) return false;
             input.Focus(); input.schedule.Execute(() => { if (input.panel != null) input.Focus(); }).StartingIn(0); return true;
@@ -353,8 +354,12 @@ namespace Thry.ThryEditor
             _summary.text = string.Format(MatchCount == 1 ? T("property_count_one", "{0} property") : T("property_count", "{0} properties"), MatchCount) + (filters.Length == 0 ? "" : " · " + filters);
             _summary.tooltip = T("matching_properties", "Matching properties") + (TextQuery(query).Length == 0 ? "" : " — “" + TextQuery(query) + "”")
                 + (filters.Length == 0 ? "" : "\n" + filters);
+            var extras = query.Split(' ').Any(IsFilter) ? new List<VisualElement>()
+                : SectionExtensions.Search(new SectionExtensions.Context(model, _fields), TextQuery(query));
+            foreach (var extra in extras) { extra.AddToClassList("thry-search-extension"); _results.Add(extra); }
             if (matches.Count == 0)
             {
+                if (extras.Count > 0) return;
                 string text = TextQuery(query);
                 string message = text.Length == 0 ? T("no_filter_matches", "No properties match these filters.") : string.Format(T("no_query_matches", "No properties match “{0}”."), text);
                 message += " " + (filters.Length > 0 ? T("search_reduce_filters", "Turn off a filter or clear filters to see more properties.") : T("search_examples", "Try a property or section name, such as Normal Map or Emission."));

@@ -67,6 +67,32 @@ namespace Thry.ThryEditor
         private static readonly List<Action<string, IReadOnlyList<Material>, GenericMenu>> Menus = new List<Action<string, IReadOnlyList<Material>, GenericMenu>>();
         private static readonly List<Func<string, IReadOnlyList<Material>, HeaderButton>> Buttons = new List<Func<string, IReadOnlyList<Material>, HeaderButton>>();
 
+        private static readonly HashSet<string> WithoutActions = new HashSet<string>();
+
+        // For a section with no settings to link, copy or reset
+        public static void HideActions(string sectionProperty) { if (!string.IsNullOrEmpty(sectionProperty)) WithoutActions.Add(sectionProperty); }
+
+        internal static bool HidesActions(string sectionProperty) => sectionProperty != null && WithoutActions.Contains(sectionProperty);
+
+        private static readonly List<Func<Context, string, VisualElement>> Searches = new List<Func<Context, string, VisualElement>>();
+
+        // Shown above the matching properties; null when nothing matches the text.
+        public static void RegisterSearch(Func<Context, string, VisualElement> search) { if (search != null && !Searches.Contains(search)) Searches.Add(search); }
+
+        public static void UnregisterSearch(Func<Context, string, VisualElement> search) => Searches.Remove(search);
+
+        internal static List<VisualElement> Search(Context context, string text)
+        {
+            var found = new List<VisualElement>();
+            if (string.IsNullOrEmpty(text)) return found;
+            foreach (var search in Searches.ToArray())
+            {
+                try { var element = search(context, text); if (element != null) found.Add(element); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+            return found;
+        }
+
         public sealed class HeaderButton
         {
             public Texture Icon;

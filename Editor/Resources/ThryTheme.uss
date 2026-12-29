@@ -12101,3 +12101,112 @@
     flex-shrink: 0;
     margin: 0 0 0 var(--thry-space-4);
 }
+
+/* ===== Tools ===== */
+.thry-inspector .thry-section-without-actions > .thry-section-header {
+    opacity: 1;
+}
+.thry-inspector .thry-section-without-actions > .thry-section-header > .thry-header-action {
+    display: none;
+}
+.thry-tools-heading {
+    margin: var(--thry-space-4) 0 var(--thry-space-3) var(--thry-space-3);
+    padding: 0;
+    color: var(--thry-muted-color);
+    font-size: var(--thry-type-small);
+    -unity-font-style: bold;
+}
+.thry-tool-row {
+    flex-direction: row;
+}
+.thry-tool-spacer {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-left: var(--thry-space-3);
+    padding: 0 var(--thry-space-6) 0 var(--thry-space-8);
+    border-width: var(--thry-border-width);
+}
+.thry-inspector .thry-tool {
+    --thry-button-background: var(--thry-subsection-background);
+    --thry-button-hover-background: var(--thry-subsection-hover-background);
+    --thry-button-pressed-background: var(--thry-surface-color);
+    flex-direction: row;
+    align-items: flex-start;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: auto;
+    margin: 0 0 var(--thry-space-3) 0;
+    padding: var(--thry-space-7) var(--thry-space-6) var(--thry-space-7) var(--thry-space-8);
+    border-radius: var(--thry-radius-panel);
+    -unity-text-align: upper-left;
+}
+.thry-inspector .thry-tool.thry-tool-second {
+    margin-left: var(--thry-space-3);
+}
+.thry-tool-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin: var(--thry-space-1) var(--thry-space-8) 0 0;
+}
+.thry-tools-mesh .thry-tool-icon {
+    color: var(--thry-monokai-purple);
+}
+.thry-tools-textures .thry-tool-icon {
+    color: var(--thry-monokai-orange);
+}
+.thry-tools-materials .thry-tool-icon {
+    color: var(--thry-monokai-cyan);
+}
+.thry-tool-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+.thry-inspector .thry-tool-name {
+    margin: 0;
+    padding: 0;
+    color: var(--thry-value-color);
+    font-size: var(--thry-type-body-small);
+    -unity-font-style: bold;
+    white-space: normal;
+}
+.thry-inspector .thry-tool-text {
+    margin: var(--thry-space-1) 0 0 0;
+    padding: 0;
+    color: var(--thry-muted-color);
+    font-size: var(--thry-type-small);
+    -unity-font-style: normal;
+    white-space: normal;
+}
+.thry-tool-arrow {
+    display: none;
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    margin-left: var(--thry-space-6);
+    color: var(--thry-muted-color);
+}
+.thry-tools-list .thry-tool-row {
+    flex-direction: column;
+}
+.thry-tools-list .thry-tool-spacer {
+    display: none;
+}
+.thry-tools-list .thry-tool-arrow {
+    display: flex;
+}
+.thry-inspector .thry-tools-list .thry-tool {
+    align-items: center;
+    flex-basis: auto;
+    margin-left: 0;
+    padding-top: var(--thry-space-5);
+    padding-bottom: var(--thry-space-5);
+}
+.thry-inspector .thry-tools-list .thry-tool-icon {
+    margin-top: 0;
+    margin-right: var(--thry-space-10);
+}

@@ -310,6 +310,7 @@ namespace Thry.ThryEditor
             root.EnableInClassList("thry-positioning-panel", positioning);
             root.EnableInClassList("thry-subsection-panel", depth > 0);
             root.EnableInClassList("thry-root-section", depth == 0);
+            root.EnableInClassList("thry-section-without-actions", SectionExtensions.HidesActions(group.MaterialProperty?.name));
             var header = new VisualElement(); header.AddToClassList("thry-section-header"); root.Add(header);
             var changedProperties = SectionProperties(group);
             var fold = new Button { tooltip = "Expand or collapse section. Alt+click also opens or closes everything inside." }; fold.AddToClassList("thry-fold-arrow");
