@@ -690,6 +690,13 @@
     border-left-color: var(--thry-monokai-cyan);
 }
 
+.thry-inspector.thry-dark .thry-module-offer-used > .thry-section-header,
+.thry-inspector.thry-dark .thry-module-offer-used > .thry-section-header:hover,
+.thry-inspector.thry-light .thry-module-offer-used > .thry-section-header,
+.thry-inspector.thry-light .thry-module-offer-used > .thry-section-header:hover {
+    border-left-color: var(--thry-monokai-green);
+}
+
 /* ===== On states: convex accent blue, or green with High Contrast ===== */
 /* The channel a texture preview shows, and its scene preview toggle while on, take the
    on-state colors of enum choice buttons; the base theme gives them only the selected

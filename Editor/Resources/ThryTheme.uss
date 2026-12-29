@@ -5880,6 +5880,12 @@
     --unity-image-tint-color: var(--thry-monokai-purple);
 }
 
+.thry-inspector .thry-header-module .thry-header-icon,
+.thry-inspector .thry-header-module:hover .thry-header-icon,
+.thry-inspector .thry-header-module:focus .thry-header-icon {
+    --unity-image-tint-color: var(--thry-monokai-green);
+}
+
 /* Header hover highlights the surface; only a directly hovered icon brightens.
    Keyboard focus and linked-state indicators keep their explicit feedback. */
 .thry-inspector .thry-section-header:hover,
@@ -9058,6 +9064,16 @@
 .thry-inspector .thry-module-offer-update > .thry-section-header:hover {
     border-left-color: var(--thry-monokai-cyan);
 }
+.thry-inspector .thry-module-offer-used > .thry-section-header,
+.thry-inspector .thry-module-offer-used > .thry-section-header:hover {
+    border-left-color: var(--thry-monokai-green);
+}
+.thry-inspector .thry-module-offer-used-label {
+    flex-shrink: 0;
+    margin: 0 0 0 var(--thry-space-5);
+    color: var(--thry-monokai-green);
+    font-size: var(--thry-type-body-small);
+}
 .thry-inspector .thry-module-offer-icon {
     width: 14px;
     height: 14px;
@@ -9065,7 +9081,7 @@
     margin: 0 var(--thry-space-2);
 }
 .thry-inspector .thry-module-offer-byline {
-    flex-shrink: 1;
+    flex-shrink: 1000;
     min-width: 0;
     margin: 0 0 0 var(--thry-space-5);
     color: var(--thry-muted-color);
