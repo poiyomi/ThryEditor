@@ -29,9 +29,9 @@ namespace Thry.ThryEditor
         }
 
         /// <summary>For fields that are not material properties. <paramref name="write"/> stores a value.</summary>
-        internal static void Attach(ThryColorField field, Action<Color> write)
+        internal static void Attach(ThryColorField field, Action<Color> write, bool forceThry = false)
         {
-            field.OpenRequested += f => Open(f, new FieldColorTarget(f, write));
+            field.OpenRequested += f => Open(f, new FieldColorTarget(f, write), forceThry);
             field.EyeDropperRequested += f => PickFromScreen(f, new FieldColorTarget(f, write));
         }
 
@@ -63,11 +63,11 @@ namespace Thry.ThryEditor
             return Rect.zero;
         }
 
-        static void Open(ThryColorField field, ColorFieldTarget target)
+        static void Open(ThryColorField field, ColorFieldTarget target, bool forceThry = false)
         {
             if (!target.IsValid) return;
             field.Focus();
-            if (Config.Instance.useUnityColorPicker && UnityPicker.Show(target)) return;
+            if (!forceThry && Config.Instance.useUnityColorPicker && UnityPicker.Show(target)) return;
             try { ThryColorPickerWindow.Show(target); }
             catch { target.End(true); throw; }
         }

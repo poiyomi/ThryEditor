@@ -844,6 +844,7 @@ namespace Thry.ThryEditor
             }
             if (linkToggle != null) vector.Add(linkToggle);
         }
+        internal static bool ButtonsFit(IReadOnlyList<string> names, int most = 4) => names.Count >= 2 && names.Count <= most && names.Sum(n => n.Length) <= 22;
         internal void Enumeration(VisualElement parent, ShaderProperty property, DrawerAttribute attribute, bool buttons = false, bool chip = false)
         {
             string[] names; float[] values;
@@ -867,7 +868,7 @@ namespace Thry.ThryEditor
             bool waves = property.MaterialProperty.name == "_ContinuousDissolveWave" &&
                 values.Length == 4 && values[0] == 0 && values[1] == 1 && values[2] == 2 && values[3] == 3;
             bool channels = new[] { "R", "G", "B", "A" }.All(channel => names.Contains(channel));
-            if ((waves || buttons && names.Length >= 2 && names.Length <= (channels ? 6 : 4) && names.Sum(n => n.Length) <= 22) && !(property.Options.on_value_actions?.Length > 0)
+            if ((waves || buttons && ButtonsFit(names, channels ? 6 : 4)) && !(property.Options.on_value_actions?.Length > 0)
                 && EnumLabels.Resolve(property.MaterialProperty.name, property.MaterialProperty.targets) == null)
             {
                 var group = new VisualElement { name = "value-" + property.MaterialProperty.name }; group.AddToClassList("thry-enum-buttons");
@@ -1240,6 +1241,8 @@ namespace Thry.ThryEditor
                     inlineReference.AddToClassList("thry-texture-reference"); value.Insert(value.IndexOf(assetDetails), inlineReference);
                 }
             }
+            var extension = TextureExtensions.Create(property.MaterialProperty.name, Model, this);
+            if (extension != null) value.Add(extension);
             // Preserve the adjacent strength/control even in narrow inspectors;
             // secondary asset metadata gives up its space before the control does.
             value.RegisterCallback<GeometryChangedEvent>(e =>
