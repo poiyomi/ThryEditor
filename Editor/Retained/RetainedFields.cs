@@ -437,6 +437,18 @@ namespace Thry.ThryEditor
             if (enumeration != null)
             {
                 Enumeration(input, property, enumeration, !inline, chip);
+                if (property.MaterialProperty.name.Contains("ShiftColorSpace") && enumeration.Args.Contains("EvenLab"))
+                {
+                    var notice = new HelpBox(RetainedText.Get(Model.Shader, "evenlab_hue_hint",
+                        "EvenLab is slower than OKLab. Use it mainly for baking."), HelpBoxMessageType.Info)
+                        { name = "helpbox-" + property.MaterialProperty.name };
+                    root.Add(notice);
+                    TrackVisible(notice, () =>
+                    {
+                        var choice = property.MaterialProperty;
+                        notice.style.display = !choice.hasMixedValue && choice.GetNumber() == 2 ? DisplayStyle.Flex : DisplayStyle.None;
+                    }, root);
+                }
                 if (property.Options.button_help != null) EnumHelp(input, property, property.Options.button_help);
                 if (input.Q(className: "thry-theme-chip") != null) root.AddToClassList("thry-theme-chip-host");
                 if (input.Q(className: "thry-channel-chip") != null) root.AddToClassList("thry-channel-chip-host");
