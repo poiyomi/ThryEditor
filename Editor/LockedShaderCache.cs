@@ -1,8 +1,10 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 using Thry.ThryEditor.Helpers;
@@ -524,25 +526,67 @@ are using Poiyomi Shaders, this folder is very important!
             return size;
         }
 
-        /// <summary>
-        /// Cache-relative asset paths that some material still points at. Uses the import database's
-        /// dependency info rather than loading materials, which matters because a material on a large
-        /// shader deserializes thousands of properties.
-        /// </summary>
+        static readonly byte[] YamlHeader = Encoding.ASCII.GetBytes("%YAML");
+        static readonly byte[] GuidField = Encoding.ASCII.GetBytes("guid:");
+
+        // GetDependencies is expensive on large text materials. Read every GUID, including those
+        // in sub-assets, and leave anything we can't read confidently to Unity. Runs on workers.
+        static List<string> ReadMaterialReferences(string path)
+        {
+            if (!path.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase)
+                || !path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)) return null;
+
+            byte[] buffer = null;
+            try
+            {
+                using var stream = File.OpenRead(path);
+                // Bound memory per worker. Unity can handle unusually large files.
+                if (stream.Length > 1024 * 1024) return null;
+                int length = (int)stream.Length;
+                buffer = ArrayPool<byte>.Shared.Rent(length);
+                if (stream.Read(buffer, 0, length) != length) return null;
+                var data = buffer.AsSpan(0, length);
+                if (!data.StartsWith(YamlHeader)) return null;
+
+                var guids = new List<string>();
+                int index;
+                while ((index = data.IndexOf(GuidField)) >= 0)
+                {
+                    data = data.Slice(index + GuidField.Length);
+                    if (data.Length < 33 || data[0] != ' ') return null;
+                    string guid = Encoding.ASCII.GetString(data.Slice(1, 32));
+                    if (!Guid.TryParseExact(guid, "N", out _)) return null;
+                    guids.Add(guid);
+                    data = data.Slice(33);
+                }
+                return guids.Count == 0 ? null : guids;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return null;
+            }
+            finally
+            {
+                if (buffer != null) ArrayPool<byte>.Shared.Return(buffer);
+            }
+        }
+
         static HashSet<string> GetReferencedCachePaths()
         {
-            HashSet<string> referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string[] paths = AssetDatabase.FindAssets("t:Material")
+                .Select(AssetDatabase.GUIDToAssetPath).Where(p => !string.IsNullOrEmpty(p)).ToArray();
+            var guids = new List<string>[paths.Length];
+            Parallel.For(0, paths.Length, i => guids[i] = ReadMaterialReferences(paths[i]));
 
-            foreach (string guid in AssetDatabase.FindAssets("t:Material"))
-            {
-                string materialPath = AssetDatabase.GUIDToAssetPath(guid);
-                if (string.IsNullOrEmpty(materialPath)) continue;
+            // Resolve GUIDs and query binary materials, packages and other containers on the main thread.
+            var dependencies = guids.Where(list => list != null).SelectMany(list => list)
+                .Distinct().Select(AssetDatabase.GUIDToAssetPath);
+            string[] fallback = paths.Where((p, i) => guids[i] == null).ToArray();
+            if (fallback.Length > 0) dependencies = dependencies.Concat(AssetDatabase.GetDependencies(fallback, false));
 
-                foreach (string dependency in AssetDatabase.GetDependencies(materialPath, false))
-                {
-                    if (IsGenerated(dependency)) referenced.Add(dependency.Replace('\\', '/'));
-                }
-            }
+            var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string dependency in dependencies)
+                if (IsGenerated(dependency)) referenced.Add(dependency.Replace('\\', '/'));
 
             // Also count locks on loaded materials that aren't saved yet
             foreach (Material material in Resources.FindObjectsOfTypeAll<Material>())
@@ -553,6 +597,12 @@ are using Poiyomi Shaders, this folder is very important!
             }
 
             return referenced;
+        }
+
+        static IEnumerable<string> ParentPaths(string path)
+        {
+            for (int i = path.LastIndexOf('/'); i > 0; i = path.LastIndexOf('/', i - 1))
+                yield return path.Substring(0, i);
         }
 
         /// <summary>
@@ -600,55 +650,69 @@ are using Poiyomi Shaders, this folder is very important!
             List<string> entries = GetAllEntryDirectories(includeFolders);
             if (entries.Count == 0) return 0;
 
-            HashSet<string> referenced = GetReferencedCachePaths();
+            // Index the containing folders once instead of comparing every entry with every file.
+            var referenced = new HashSet<string>(GetReferencedCachePaths().SelectMany(ParentPaths), StringComparer.OrdinalIgnoreCase);
 
             // An entry is live if any material references a file inside it. Entries the caller marks as
             // protected are kept regardless: the import database only knows what is saved to disk, so a
             // material locked moments ago still appears to reference its old shader.
             List<string> unreferenced = entries
                 .Where(entry => !(protectedEntries != null && protectedEntries.Contains(entry)))
-                .Where(entry => !referenced.Any(r => r.StartsWith(entry + "/", StringComparison.OrdinalIgnoreCase)))
+                .Where(entry => !referenced.Contains(entry))
                 .ToList();
 
             if (unreferenced.Count == 0) return 0;
 
-            long total = 0;
+            long bytesToFree = 0;
             if (budgetBytes > 0)
             {
-                foreach (string entry in entries) total += GetDirectorySizeBytes(entry);
-                if (total <= budgetBytes) return 0;
+                bytesToFree = entries.Sum(GetDirectorySizeBytes) - budgetBytes;
+                if (bytesToFree <= 0) return 0;
 
                 // Least recently used goes first.
                 unreferenced = unreferenced.OrderBy(e => Directory.GetLastWriteTimeUtc(e)).ToList();
             }
 
-            int deleted = 0;
-            foreach (string entry in unreferenced)
-            {
-                long entrySize = budgetBytes > 0 ? GetDirectorySizeBytes(entry) : 0;
-
-                if (DeleteEntry(entry))
-                {
-                    deleted++;
-                    total -= entrySize;
-                }
-
-                if (budgetBytes > 0 && total <= budgetBytes) break;
-            }
-
+            int deleted = DeleteEntries(unreferenced, bytesToFree);
             if (deleted > 0)
-            {
-                PruneEmptyFolders();
                 ThryLogger.LogDetail("Removed " + deleted + " unused locked shader" + (deleted == 1 ? "" : "s") + ".");
-            }
-
             return deleted;
         }
 
-        // Roots that lost an entry. Their emptied folders are removed once asset editing has stopped.
+        static int DeleteEntries(List<string> entries, long bytesToFree = 0)
+        {
+            if (entries.Count == 0) return 0;
+
+            // Deleting a folder also imports the change. Defer that work until all entries and
+            // their empty parent folders have gone, so recovery sees a single batch.
+            int deleted = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (string entry in entries)
+                {
+                    long entrySize = bytesToFree > 0 ? GetDirectorySizeBytes(entry) : 0;
+                    if (!DeleteEntry(entry)) continue;
+                    deleted++;
+                    if (bytesToFree > 0)
+                    {
+                        bytesToFree -= entrySize;
+                        if (bytesToFree <= 0) break;
+                    }
+                }
+                if (deleted > 0) PruneEmptyFolders();
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
+            return deleted;
+        }
+
+        // Roots that lost an entry. Prune their empty folders once per batch.
         static readonly HashSet<string> s_rootsToPrune = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Deletes an entry. Call PruneEmptyFolders outside StartAssetEditing afterwards.</summary>
+        /// <summary>Deletes an entry. Call PruneEmptyFolders after the last deletion.</summary>
         public static bool DeleteEntry(string entryDirectory)
         {
             s_rootsToPrune.Add(Path.GetDirectoryName(Path.GetDirectoryName(entryDirectory)).Replace('\\', '/'));
@@ -701,13 +765,7 @@ are using Poiyomi Shaders, this folder is very important!
         {
             if (s_collectedPaths.Count == 0 || string.IsNullOrEmpty(assetPath)) return false;
             assetPath = assetPath.Replace('\\', '/');
-            foreach (string collected in s_collectedPaths)
-            {
-                if (assetPath.Equals(collected, StringComparison.OrdinalIgnoreCase)
-                    || assetPath.StartsWith(collected + "/", StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-            return false;
+            return s_collectedPaths.Contains(assetPath) || ParentPaths(assetPath).Any(s_collectedPaths.Contains);
         }
 
         public static void ForgetCollected()
@@ -923,9 +981,7 @@ are using Poiyomi Shaders, this folder is very important!
         /// <summary>Deletes every locked shader. The caller must run LockedShaderRecovery.</summary>
         public static void Clear()
         {
-            foreach (string entry in GetAllEntryDirectories(includeFolders: true))
-                DeleteEntry(entry);
-            PruneEmptyFolders();
+            DeleteEntries(GetAllEntryDirectories(includeFolders: true));
         }
 
         #endregion
