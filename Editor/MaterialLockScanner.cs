@@ -667,6 +667,64 @@ namespace Thry.ThryEditor
         static Dictionary<string, List<Owner>> s_prefabOwners;
         static bool s_prefabOwnersIncludedPackages;
 
+        // The walk is also kept for the editor session, or every script reload would repeat it.
+        const string PrefabOwnersKey = "ThryPrefabMaterialOwners";
+
+        [Serializable]
+        class SavedPrefabOwners
+        {
+            public bool Packages;
+            public List<string> Prefabs = new List<string>();
+            public List<SavedMaterialOwners> Materials = new List<SavedMaterialOwners>();
+        }
+
+        [Serializable]
+        class SavedMaterialOwners
+        {
+            public string Path;
+            public List<int> Prefabs = new List<int>();
+        }
+
+        static Owner PrefabOwner(string path) => new Owner
+        {
+            Key = "prefab:" + path,
+            DisplayName = Path.GetFileNameWithoutExtension(path),
+            Subtitle = path,
+            PingAssetPath = path
+        };
+
+        static void SavePrefabOwners(Dictionary<string, List<Owner>> owners, bool includePackages)
+        {
+            SavedPrefabOwners saved = new SavedPrefabOwners { Packages = includePackages };
+            Dictionary<string, int> indices = new Dictionary<string, int>();
+            foreach (KeyValuePair<string, List<Owner>> pair in owners)
+            {
+                SavedMaterialOwners material = new SavedMaterialOwners { Path = pair.Key };
+                foreach (Owner owner in pair.Value)
+                {
+                    if (!indices.TryGetValue(owner.PingAssetPath, out int index))
+                    {
+                        indices.Add(owner.PingAssetPath, index = saved.Prefabs.Count);
+                        saved.Prefabs.Add(owner.PingAssetPath);
+                    }
+                    material.Prefabs.Add(index);
+                }
+                saved.Materials.Add(material);
+            }
+            SessionState.SetString(PrefabOwnersKey, JsonUtility.ToJson(saved));
+        }
+
+        static Dictionary<string, List<Owner>> LoadPrefabOwners(bool includePackages)
+        {
+            string json = SessionState.GetString(PrefabOwnersKey, "");
+            if (string.IsNullOrEmpty(json)) return null;
+            SavedPrefabOwners saved = JsonUtility.FromJson<SavedPrefabOwners>(json);
+            if (saved.Packages != includePackages) return null;
+
+            Owner[] prefabs = saved.Prefabs.Select(PrefabOwner).ToArray();
+            return saved.Materials.ToDictionary(m => m.Path, m => m.Prefabs.Select(i => prefabs[i]).ToList());
+        }
+
         /// <summary>
         /// Drops the combined index, so the next lookup re-walks the loaded scenes. The cached prefab walk is
         /// deliberately kept; <see cref="InvalidatePrefabOwners"/> is what discards that.
@@ -681,6 +739,7 @@ namespace Thry.ThryEditor
         {
             s_ownerIndex = null;
             s_prefabOwners = null;
+            SessionState.EraseString(PrefabOwnersKey);
         }
 
         /// <summary>
@@ -710,7 +769,15 @@ namespace Thry.ThryEditor
         {
             if (s_prefabOwners != null && s_prefabOwnersIncludedPackages == includePackages) return s_prefabOwners;
 
-            Dictionary<string, List<Owner>> owners = new Dictionary<string, List<Owner>>();
+            Dictionary<string, List<Owner>> owners = LoadPrefabOwners(includePackages);
+            if (owners != null)
+            {
+                s_prefabOwners = owners;
+                s_prefabOwnersIncludedPackages = includePackages;
+                return owners;
+            }
+
+            owners = new Dictionary<string, List<Owner>>();
             bool completed;
             try
             {
@@ -725,6 +792,7 @@ namespace Thry.ThryEditor
             // prefab owners for the rest of the session - previously the next scan papered over that.
             if (!completed) return owners;
 
+            SavePrefabOwners(owners, includePackages);
             s_prefabOwners = owners;
             s_prefabOwnersIncludedPackages = includePackages;
             return owners;
@@ -746,13 +814,7 @@ namespace Thry.ThryEditor
                 string path = AssetDatabase.GUIDToAssetPath(guids[i]);
                 if (string.IsNullOrEmpty(path)) continue;
 
-                Owner owner = new Owner
-                {
-                    Key = "prefab:" + path,
-                    DisplayName = Path.GetFileNameWithoutExtension(path),
-                    Subtitle = path,
-                    PingAssetPath = path
-                };
+                Owner owner = PrefabOwner(path);
 
                 // Recursive, so materials reached through an animator controller's clips (avatar
                 // material swaps) are included - the same set locking an avatar root would touch.

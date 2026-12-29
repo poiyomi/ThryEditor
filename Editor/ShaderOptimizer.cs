@@ -3249,6 +3249,9 @@ namespace Thry.ThryEditor
             return GuessShader(locked?.name, out shader);
         }
 
+        static readonly Dictionary<string, (Shader shader, bool close)> s_guessedShaders = new Dictionary<string, (Shader, bool)>();
+        internal static void ClearGuessedShaders() => s_guessedShaders.Clear();
+
         public static bool GuessShader(string name, out Shader shader)
         {
             shader = null;
@@ -3259,6 +3262,12 @@ namespace Thry.ThryEditor
             if (name.StartsWith("Locked/"))
                 name = name.Substring(7); // Remove "Locked/" prefix
             name = Regex.Match(name, @".*(?=\/)").Value;
+
+            if (s_guessedShaders.TryGetValue(name, out var known) && known.shader != null)
+            {
+                shader = known.shader;
+                return known.close;
+            }
 
             ShaderInfo[] allShaders = ShaderUtil.GetAllShaderInfo();
             int closestDistance = int.MaxValue;
@@ -3276,7 +3285,9 @@ namespace Thry.ThryEditor
 
             // Debug.Log(closestDistance + " < " + (name.Length * 0.5f) + " " + closestShaderName + " " + name);
             shader = Shader.Find(closestShaderName);
-            return shader != null && closestDistance < name.Length * 0.5f;
+            bool close = shader != null && closestDistance < name.Length * 0.5f;
+            s_guessedShaders[name] = (shader, close);
+            return close;
         }
 
         static string FormatTextureST(Vector4 st)
