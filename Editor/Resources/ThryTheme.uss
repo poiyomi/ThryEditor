@@ -10290,8 +10290,8 @@
     flex-shrink: 0;
 }
 
-/* The swatch has a fixed width, so its preset marker sits to its left instead of inside it. */
-.thry-shade-swatch .thry-preset-indicator {
+/* A fixed-width field has no room for its markers, so they sit to its left instead of inside it. */
+.thry-markers-outside .thry-preset-indicator {
     position: absolute;
     right: 100%;
     -unity-text-align: middle-right;
@@ -10320,6 +10320,10 @@
     left: 0;
     top: 50%;
     margin-top: -7px;
+}
+
+.thry-marker-gutter-row > .thry-shade-caret {
+    left: 24px;
 }
 
 /* The slider's own track is inset 7px, which lines its ends up with the ramp. */

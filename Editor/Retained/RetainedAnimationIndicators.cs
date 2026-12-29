@@ -109,8 +109,12 @@ namespace Thry.ThryEditor
                 {
                     // Inline reference values have no caption; reserve a small marker slot
                     // inside their own row, leaving the parent property's column intact.
-                    row.style.paddingLeft = animated ? (HasMixedAnimation(property) ? 34 : 20) : 0;
-                    indicator.style.left = 0;
+                    // A fixed-width value has no room for one, so its marker sits to its left.
+                    float slot = animated ? (HasMixedAnimation(property) ? 34 : 20) : 0;
+                    bool outside = root.ClassListContains("thry-markers-outside");
+                    row.style.paddingLeft = outside ? 0 : slot;
+                    indicator.style.left = outside ? -slot : 0;
+                    if (outside && row.Q(className: "thry-preset-indicator") is VisualElement preset) preset.style.marginRight = slot + 4;
                 }
                 else
                 {

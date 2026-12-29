@@ -23,6 +23,17 @@ namespace Thry.ThryEditor
             // The property's usual row, for an extension that lays out rows of a section it hides. Inline leaves out the caption.
             public VisualElement Field(string property, bool inline = false) => property != null && _model.Shader.PropertyDictionary != null
                 && _model.Shader.PropertyDictionary.TryGetValue(property, out var part) ? _fields.Field(part, inline) : null;
+            // A caption and value row that lines up with the section's own rows, which leave room for the preset marker.
+            public VisualElement Row(string label, out VisualElement value)
+            {
+                var row = RetainedFields.Row(label, out value);
+                if (!_model.Shader.IsPresetEditor) return row;
+                var gutter = new VisualElement { pickingMode = PickingMode.Ignore };
+                gutter.AddToClassList("thry-preset-indicator");
+                row.Insert(0, gutter);
+                row.AddToClassList("thry-marker-gutter-row");
+                return row;
+            }
             public void Mutate(string undoName, Action<Material> edit) => _model.Mutate(undoName, edit);
             public void Notify() => _model.Notify();
             public void Navigate(string property)
