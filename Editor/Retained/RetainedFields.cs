@@ -371,7 +371,7 @@ namespace Thry.ThryEditor
 
         internal VisualElement BuildField(ShaderProperty property, bool inline = false, bool chip = false,
             string captionOverride = null, Action<VisualElement> customInput = null,
-            IReadOnlyList<KeyValuePair<ShaderProperty, string>> related = null)
+            IReadOnlyList<KeyValuePair<ShaderProperty, string>> related = null, bool indicators = true)
         {
             // Must run before the property or its attributes are read.
             if (!CanRenderProperty(property))
@@ -387,8 +387,11 @@ namespace Thry.ThryEditor
             if (property.IsRetainedProjection) Track(root, () => property.RefreshRetainedProjection(Model.Renderers));
             BindProperty(root, property);
             DecorateMultiMaterialProperty(root, property);
-            DecorateAnimation(root, property, inline);
-            DecoratePreset(root, property);
+            if (indicators)
+            {
+                DecorateAnimation(root, property, inline);
+                DecoratePreset(root, property);
+            }
             Decorators(root,property,attributes);
             Track(root, () => {
                 root.style.display = property.RetainedVisible ? DisplayStyle.Flex : DisplayStyle.None;
