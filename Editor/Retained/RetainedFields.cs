@@ -443,7 +443,7 @@ namespace Thry.ThryEditor
                 if (property.MaterialProperty.name.Contains("ShiftColorSpace") && enumeration.Args.Contains("EvenLab"))
                 {
                     var notice = new HelpBox(RetainedText.Get(Model.Shader, "evenlab_hue_hint",
-                        "EvenLab is slower than OKLab. Use it mainly for baking."), HelpBoxMessageType.Info)
+                        "EvenLab is slower on performance than OKLab or HSV. It should be mainly used for Baking."), HelpBoxMessageType.Warning)
                         { name = "helpbox-" + property.MaterialProperty.name };
                     root.Add(notice);
                     TrackVisible(notice, () =>

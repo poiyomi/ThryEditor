@@ -35,24 +35,15 @@ namespace Thry.ThryEditor
                         root.Add(PresentationSeparator(args));
                         break;
                     case "Helpbox":
-                        var help = new HelpBox(property.Content.text, args.Length == 0 ? HelpBoxMessageType.Info
-                            : (HelpBoxMessageType)Mathf.Clamp((int)DrawerAttribute.Number(args[0]), 0, 3));
+                        int iconIndex = args.Length == 0 ? 1 : (int)DrawerAttribute.Number(args[args.Length > 2 ? 2 : 0]);
+                        var help = new HelpBox(property.Content.text, (HelpBoxMessageType)Mathf.Clamp(iconIndex, 0, 3));
                         help.name = "helpbox-" + property.MaterialProperty.name;
                         var text = help.Q<Label>(className: "unity-help-box__label");
                         if (text != null) text.style.minHeight = EditorGUIUtility.singleLineHeight;
-                        if (args.Length > 2)
-                        {
-                            string[] resources = { "help", "thryEditor_Help", "thryEditor_Warning", "thryEditor_Danger", "thryEditor_Pass", "thryEditor_Fail" };
-                            int requested = (int)DrawerAttribute.Number(args[2]);
-                            int iconIndex = requested >= 0 && requested < resources.Length ? requested : 0;
-                            var texture = Resources.Load<Texture2D>(resources[iconIndex]) ?? Resources.Load<Texture2D>(resources[0]);
-                            var icon = help.Q(className: "unity-help-box__icon");
-                            if (texture != null)
-                            {
-                                if (icon == null) { icon = new VisualElement { pickingMode = PickingMode.Ignore }; icon.AddToClassList("unity-help-box__icon"); help.Insert(0, icon); }
-                                icon.style.display = DisplayStyle.Flex; icon.style.backgroundImage = texture;
-                            }
-                        }
+                        // Unity has no pass or fail icon.
+                        if (args.Length > 2 && iconIndex > 3)
+                            help.Q(className: "unity-help-box__icon").style.backgroundImage =
+                                Resources.Load<Texture2D>(iconIndex == 4 ? "thryEditor_Pass" : "thryEditor_Fail");
                         if (property.Options.onClick != null)
                         {
                             help.focusable = true;

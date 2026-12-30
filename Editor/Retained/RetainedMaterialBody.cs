@@ -473,6 +473,7 @@ namespace Thry.ThryEditor
                     presetName.RegisterValueChangedCallback(e => Model.Mutate("Section preset name", m => Presets.SetSectionPreset(m, group.MaterialProperty.name, e.newValue)));
                 }
                 _fields.AddDecalBake(children, group);
+                _fields.AddStencilNotice(children, group);
                 if (extension == null && _fields.TryCompactSection(children, group,
                     (container, child) => AddPart(container, child, depth + 1))) return;
                 var playback = RetainedFlipbook.Create(group, _fields);

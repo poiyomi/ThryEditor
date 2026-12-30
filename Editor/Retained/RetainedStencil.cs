@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Thry.ThryEditor.DataStructs;
 using Thry.ThryEditor.Helpers;
 using UnityEditor;
@@ -34,6 +35,18 @@ namespace Thry.ThryEditor
                 if (property.MaterialProperty.name == prefix + "Passed" || property.MaterialProperty.name == prefix + "Failed") return true;
             }
             return false;
+        }
+
+        // The 9.3 and 10.0 shaders declare this message as a Helpbox property.
+        internal void AddStencilNotice(VisualElement root, ShaderGroup group)
+        {
+            string id = group.MaterialProperty?.name;
+            if (id == null || !Regex.IsMatch(id, "Stencil2?(Pass)?(Back|Front)(Options)?$")
+                || group.Children.OfType<ShaderProperty>()
+                    .Any(p => p.MyShader.GetPropertyAttributes(p.ShaderPropertyIndex).Any(a => new DrawerAttribute(a).Name == "Helpbox"))) return;
+            root.Add(new HelpBox(RetainedText.Get(Model.Shader, "stencil_locked_hint",
+                "Front Face and Back Face Stencils only work when locked in due to Unity's Stencil management"), HelpBoxMessageType.Info)
+                { name = "helpbox-" + id });
         }
 
         private static int StencilValue(Material material, string id, int fallback = 0)
