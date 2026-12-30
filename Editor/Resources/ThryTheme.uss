@@ -11251,7 +11251,32 @@
 #proximity-colors .thry-prox-units {
     flex-basis: 42px;
     flex-grow: 0;
+    flex-direction: row;
+    align-items: center;
     -unity-text-align: middle-left;
+}
+#proximity-colors .thry-prox-point > .thry-table-label {
+    -unity-text-align: middle-left;
+}
+#proximity-colors .thry-prox-animated .thry-prox-point {
+    flex-basis: 62px;
+}
+#proximity-colors.thry-prox-preset .thry-table-row {
+    padding-left: 24px;
+}
+#proximity-colors .thry-preset-indicator-header {
+    position: absolute;
+    margin-left: -24px;
+}
+#proximity-colors .thry-prox-color .thry-preset-indicator,
+#proximity-colors .thry-table-cell .thry-preset-indicator {
+    width: 14px;
+    min-width: 14px;
+    margin-right: 0;
+    padding: 0 1px 0 0;
+    font-size: 9px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
 }
 #proximity-colors .thry-prox-units {
     flex-basis: 46px;
@@ -11302,6 +11327,9 @@
 }
 #proximity-preview {
     margin: 2px 1px;
+}
+.thry-prox-preset #proximity-preview {
+    margin-left: 25px;
 }
 #proximity-preview.thry-prox-camera {
     padding-top: 21px;

@@ -24,6 +24,7 @@ namespace Thry.ThryEditor
                 !Match(outputs.Children, "OverrideColor", "OverrideAlpha", "OverrideEmission")) return false;
 
             var table = new VisualElement { name = "proximity-colors" };
+            table.EnableInClassList("thry-prox-preset", Model.Shader.IsPresetEditor);
             parent.Add(table);
             var t = transition.Children.Cast<ShaderProperty>().ToArray();
             var colors = parts.Take(2).Cast<ShaderProperty>().ToArray();
@@ -41,6 +42,7 @@ namespace Thry.ThryEditor
             var heading = TableRow(panel, "thry-table-head");
             heading.AddToClassList("thry-section-header");
             RetainedMenu.RegisterContext(heading, _ => ShowCompactRowMenu(transition, heading));
+            DecoratePreset(heading, transition, true);
             TableLabel(heading, CompactText("point", "Point"), "thry-prox-point");
             var units = TableLabel(heading, meters, "thry-prox-meters");
             TableLabel(heading, CompactText("color", "Color"));
@@ -49,17 +51,27 @@ namespace Thry.ThryEditor
             for (int i = 0; i < 2; i++)
             {
                 var row = rows[i] = TableRow(panel);
-                var endpoint = TableLabel(row, names[i], "thry-prox-point");
-                numbers[i] = Field(t[i + 1], true);
+                BindProperty(row, t[i + 1]);
+                var point = new VisualElement();
+                point.AddToClassList("thry-prox-point");
+                row.Add(point);
+                var endpoint = TableLabel(point, names[i]);
+                DecorateHeaderAnimation(point, t[i + 1], endpoint);
+                DecoratePreset(point, t[i + 1], true);
+                numbers[i] = BuildField(t[i + 1], inline: true, indicators: false);
                 numbers[i].AddToClassList("thry-prox-meters");
                 row.Add(numbers[i]);
-                var color = Field(colors[i]);
+                var color = BuildField(colors[i], indicators: false);
+                DecorateHeaderAnimation(color.Q(className: "thry-property-row"), colors[i], null);
+                DecoratePreset(color, colors[i]);
                 color.AddToClassList("thry-prox-color");
                 row.Add(color);
                 ChangedPropertyIndicator(row, endpoint, colors[i], new[] {
                     new KeyValuePair<ShaderProperty, string>(t[i + 1], t[i + 1].UnmarkedLabel)
                 });
             }
+            TrackVisible(panel, () => panel.EnableInClassList("thry-prox-animated",
+                t.Skip(1).Take(2).Any(p => p.IsAnimatable && p.IsAnimated)));
             var pair = TableRow(panel);
             TableLabel(pair, meters, "thry-prox-units");
             pair.style.display = DisplayStyle.None;
@@ -107,6 +119,7 @@ namespace Thry.ThryEditor
             panel.Add(BuildField(t[6], captionOverride: CompactText("width", "Width")));
             var line = Row(CompactText("affects", "Affects"), out var targets);
             Group(outputs).Add(line);
+            DecoratePreset(line, outputs);
             targets.style.flexDirection = FlexDirection.Row;
             targets.AddToClassList("thry-prox-targets");
             var affects = line.Q<Label>(className: "thry-property-label");
