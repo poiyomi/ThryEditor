@@ -11847,6 +11847,18 @@
     flex-shrink: 0;
     margin: 0 0 0 var(--thry-space-4);
 }
+.thry-window .thry-mesh-map-material > .thry-mesh-map-channel {
+    width: 60px;
+    flex-shrink: 0;
+    margin: 0 0 0 var(--thry-space-4);
+}
+.thry-mesh-map-material > .thry-mesh-map-layer-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0 0 0 24px;
+    color: var(--thry-muted-color);
+}
 .thry-inspector.thry-window .thry-mesh-map-spot-usual .unity-base-popup-field__text {
     color: var(--thry-muted-color);
 }
@@ -12100,6 +12112,10 @@
 .thry-window #mesh-map-uv > .unity-base-popup-field__input {
     flex-basis: 104px;
 }
+.thry-window #mesh-map-save-as > .unity-base-popup-field__input {
+    flex-basis: 104px;
+}
+.thry-window #mesh-map-output > #mesh-map-uv,
 .thry-window #mesh-map-output > #mesh-map-resolution {
     margin-left: var(--thry-space-12);
 }
@@ -12128,6 +12144,49 @@
 .thry-inspector .thry-texture-extension {
     flex-shrink: 0;
     margin: 0 0 0 var(--thry-space-4);
+}
+
+/* Decal Crop window */
+.thry-decal-crop-row {
+    flex-direction: row;
+    align-items: center;
+}
+.thry-decal-crop-row > .unity-toggle {
+    flex-shrink: 0;
+    margin: 0 var(--thry-space-8) 0 0;
+}
+.thry-decal-crop-box {
+    width: 74px;
+    height: 74px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    margin-right: var(--thry-space-10);
+    background-color: var(--thry-input-background);
+    border-width: var(--thry-border-width);
+    border-color: var(--thry-border-color);
+}
+.thry-decal-crop-frame {
+    position: absolute;
+    border-width: var(--thry-border-width);
+    border-color: var(--thry-monokai-orange);
+}
+.thry-decal-crop-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+.thry-inspector .thry-decal-crop-body > .thry-parts-name {
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+.thry-window .thry-decal-crop-text {
+    margin: var(--thry-space-1) 0 0;
+    padding: 0;
+    color: var(--thry-caption-color);
+    font-size: var(--thry-type-small);
+    white-space: normal;
 }
 
 /* ===== Tools ===== */
