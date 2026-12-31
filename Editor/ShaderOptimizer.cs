@@ -225,6 +225,7 @@ namespace Thry.ThryEditor
         public static readonly HashSet<char> ValidSeparators = new HashSet<char>() { ' ', '\t', '\r', '\n', ';', ',', '.', '(', ')', '[', ']', '{', '}', '>', '<', '=', '!', '&', '|', '^', '+', '-', '*', '/', '#' };
 
         static readonly Regex DefineDeclarationRegex = new Regex(@"^\s*#\s*define\s+(\w+)(?:\([^)]*\))?", RegexOptions.Compiled);
+        static readonly Regex VectorDeclarationRegex = new Regex(@"\b(?:float|half|fixed)([234]?)\s+(\w+)\s*;", RegexOptions.Compiled);
         static readonly Regex ExcludedTexturePropertyRegex = new Regex(@",\s*(?:2D|2DArray|3D|Cube|CubeArray|Any)\s*\)\s*=\s*""[^""]*""\s*\{\s*\}\s*$", RegexOptions.Compiled);
 
         public static readonly HashSet<string> DontRemoveIfBranchesKeywords = new HashSet<string>() { "UNITY_SINGLE_PASS_STEREO", "FORWARD_BASE_PASS", "FORWARD_ADD_PASS", "POINT", "SPOT" };
@@ -331,6 +332,8 @@ namespace Thry.ThryEditor
             public string name;
             public Vector4 value;
             public string lastDeclarationType;
+            // Components the shader declares for a vector, 0 when unknown
+            public int declaredSize;
 
             public void ToCode(StringBuilder sb)
             {
@@ -364,14 +367,15 @@ namespace Thry.ThryEditor
                                 sb.Append(constantValue);
                             break;
                         case PropertyType.Vector:
-                            sb.Append("float4(");
-                            sb.Append(Finite(value.x).ToString(CultureInfo.InvariantCulture));
-                            sb.Append(",");
-                            sb.Append(Finite(value.y).ToString(CultureInfo.InvariantCulture));
-                            sb.Append(",");
-                            sb.Append(Finite(value.z).ToString(CultureInfo.InvariantCulture));
-                            sb.Append(",");
-                            sb.Append(Finite(value.w).ToString(CultureInfo.InvariantCulture));
+                            int size = declaredSize == 0 ? 4 : declaredSize;
+                            sb.Append("float");
+                            if (size > 1) sb.Append(size);
+                            sb.Append("(");
+                            for (int c = 0; c < size; c++)
+                            {
+                                if (c > 0) sb.Append(",");
+                                sb.Append(Finite(value[c]).ToString(CultureInfo.InvariantCulture));
+                            }
                             sb.Append(")");
                             break;
                     }
@@ -1225,6 +1229,8 @@ namespace Thry.ThryEditor
             stringBuilder.Append("|texture-sampler-renaming:1");
             // Invalidate shaders generated before animated enums were rounded.
             stringBuilder.Append("|animated-enum-rounding:1");
+            // Invalidate shaders generated before vectors were baked at their declared size.
+            stringBuilder.Append("|declared-vector-size:1");
             // Colors bake differently in gamma and linear space
             stringBuilder.Append("|cs:").Append(PlayerSettings.colorSpace.ToString());
 
@@ -1921,6 +1927,9 @@ namespace Thry.ThryEditor
             foreach (PropertyData rounded in roundedProps)
                 constantPropsDictionary[rounded.name] = rounded;
             Macro[] macrosArray = macros.ToArray();
+            Dictionary<string,int> vectorSizes = new Dictionary<string,int>();
+            foreach (ParsedShaderFile psf in shaderFiles)
+                if (psf.lines != null) CollectVectorSizes(psf.lines, 0, psf.lines.Length, constantPropsDictionary, vectorSizes);
 
             List<GrabPassReplacement> grabPassVariables = new List<GrabPassReplacement>();
             List<(string fileName, string text)> outputs = new List<(string, string)>();
@@ -2007,7 +2016,7 @@ namespace Thry.ThryEditor
                             for (int j = i + 1; j < psf.lines.Length; j++)
                                 if (psf.lines[j].TrimStart().StartsWith(PreprocessStructureEnd[blockKind], StringComparison.Ordinal))
                                 {
-                                    ReplaceShaderValues(material, psf.lines, i + 1, j, props, constantPropsDictionary, macrosArray, grabPassVariables.ToArray());
+                                    ReplaceShaderValues(material, psf.lines, i + 1, j, props, constantPropsDictionary, vectorSizes, macrosArray, grabPassVariables.ToArray());
                                     break;
                                 }
                         }
@@ -2017,7 +2026,7 @@ namespace Thry.ThryEditor
                             for (int j = i + 1; j < psf.lines.Length; j++)
                                 if (psf.lines[j].TrimStart().StartsWith(CodeBlockEnd[blockKind], StringComparison.Ordinal))
                                 {
-                                    ReplaceShaderValues(material, psf.lines, i + 1, j, props, constantPropsDictionary, macrosArray, grabPassVariables.ToArray());
+                                    ReplaceShaderValues(material, psf.lines, i + 1, j, props, constantPropsDictionary, vectorSizes, macrosArray, grabPassVariables.ToArray());
                                     break;
                                 }
                         }
@@ -2089,7 +2098,7 @@ namespace Thry.ThryEditor
                     }
                 }
                 else // CGINC file
-                    ReplaceShaderValues(material, psf.lines, 0, psf.lines.Length, props, constantPropsDictionary, macrosArray, grabPassVariables.ToArray());
+                    ReplaceShaderValues(material, psf.lines, 0, psf.lines.Length, props, constantPropsDictionary, vectorSizes, macrosArray, grabPassVariables.ToArray());
 
                 // Recombine file lines into a single string
                 int totalLen = psf.lines.Length*2; // extra space for newline chars
@@ -2964,13 +2973,22 @@ namespace Thry.ThryEditor
         // For each constantProp, pattern match and find each instance of the property that isn't a declaration
         // most of these args could be private static members of the class
         private static void ReplaceShaderValues(Material material, string[] lines, int startLine, int endLine,
-        MaterialProperty[] props, Dictionary<string,PropertyData> constants, Macro[] macros, GrabPassReplacement[] grabPassVariables)
+        MaterialProperty[] props, Dictionary<string,PropertyData> constants, Dictionary<string,int> vectorSizes, Macro[] macros, GrabPassReplacement[] grabPassVariables)
         {
 #if DEBUG_IF_DEF_REMOVAL
             // print macros and constants
             string c = string.Join("\n" , constants.Select(m => m.Key + " : " + m.Value));
             GUIUtility.systemCopyBuffer = c;
 #endif
+
+            Dictionary<string,int> localVectorSizes = new Dictionary<string,int>();
+            CollectVectorSizes(lines, startLine, endLine, constants, localVectorSizes);
+            foreach (PropertyData constant in constants.Values)
+            {
+                if (constant.type != PropertyType.Vector) continue;
+                if (!localVectorSizes.TryGetValue(constant.name, out constant.declaredSize))
+                    vectorSizes.TryGetValue(constant.name, out constant.declaredSize);
+            }
 
             // Outside loop is each line
             for (int i=startLine;i<endLine;i++)
@@ -3205,6 +3223,25 @@ namespace Thry.ThryEditor
                 // Then remove Unity branches
                 if (RemoveUnityBranches)
                     lines[i] = lines[i].Replace("UNITY_BRANCH", "").Replace("[branch]", "");
+            }
+        }
+
+        // Macros can use a property above its declaration, so the sizes are read before anything is replaced.
+        // Declarations that disagree give 0
+        private static void CollectVectorSizes(string[] lines, int startLine, int endLine, Dictionary<string,PropertyData> constants, Dictionary<string,int> sizes)
+        {
+            for (int i = startLine; i < endLine; i++)
+            {
+                if (lines[i].IndexOf(';') < 0) continue;
+                int comment = lines[i].IndexOf("//", StringComparison.Ordinal);
+                for (Match match = VectorDeclarationRegex.Match(lines[i]); match.Success; match = match.NextMatch())
+                {
+                    if (comment >= 0 && match.Index > comment) break;
+                    string name = match.Groups[2].Value;
+                    if (!constants.TryGetValue(name, out PropertyData constant) || constant.type != PropertyType.Vector) continue;
+                    int size = match.Groups[1].Length == 0 ? 1 : match.Groups[1].Value[0] - '0';
+                    sizes[name] = sizes.TryGetValue(name, out int known) && known != size ? 0 : size;
+                }
             }
         }
 
