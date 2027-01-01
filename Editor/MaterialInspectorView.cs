@@ -17,7 +17,7 @@ namespace Thry.ThryEditor
         internal MaterialEditor Editor => _editor;
         private readonly VisualElement _body;
         private IMGUIContainer _fallback;
-        private readonly Label _loading = new Label("Loading shader inspector…") { name = "thry-inspector-loading" };
+        private readonly Label _loading = new Label("Loading Shader Inspector...") { name = "thry-inspector-loading" };
         private RetainedMaterialBody _retained;
         private RetainedCrossSelectionProperties _crossProperties;
         private readonly Renderer[] _rendererContext;
@@ -138,11 +138,11 @@ namespace Thry.ThryEditor
             });
             navigation.Add(_search);
             var filters = new VisualElement(); filters.AddToClassList("thry-search-filters");
-            _typeFilter = new DropdownField(new List<string> { "All types", "Textures", "Colors", "Numbers", "Vectors", "Toggles" }, 0)
+            _typeFilter = new DropdownField(new List<string> { "All Types", "Textures", "Colors", "Numbers", "Vectors", "Toggles" }, 0)
                 { name = "thry-type-filter", tooltip = "Filter by property type. Combine Textures with Changed only to find assigned or modified textures." };
             _typeFilter.AddToClassList("thry-filter-button"); _typeIcon = AddFilterIcon(_typeFilter, DrawTypeIcon); UseInspectorMenu(_typeFilter);
             _typeFilter.RegisterValueChangedCallback(evt => SelectSearchFilter(true)); filters.Add(_typeFilter);
-            _statusFilter = new DropdownField(new List<string> { "Any status", "Changed only", "Assigned textures", "Empty textures", "Animated", "Missing references", "Favorites" }, 0)
+            _statusFilter = new DropdownField(new List<string> { "Any Status", "Changed Only", "Assigned Textures", "Empty Textures", "Animated", "Missing References", "Favorites" }, 0)
                 { name = "thry-status-filter", tooltip = "Filter by value or state. Assigned textures finds actual texture assignments, independent of tiling and offset." };
             _statusFilter.AddToClassList("thry-filter-button"); _statusIcon = AddFilterIcon(_statusFilter, DrawStatusIcon); UseInspectorMenu(_statusFilter);
             _statusFilter.RegisterValueChangedCallback(evt => SelectSearchFilter(false)); filters.Add(_statusFilter);
@@ -461,9 +461,9 @@ namespace Thry.ThryEditor
         }
         void SetFilterChoices(DropdownField field, bool types, bool multiple)
         {
-            var captions = (types ? new[] { "All types", "Textures", "Colors", "Numbers", "Vectors", "Toggles" }
-                : new[] { "Any status", "Changed only", "Assigned textures", "Empty textures", "Animated", "Missing references", "Favorites" }).ToList();
-            if (multiple) captions.Add(types ? "Multiple types" : "Multiple states");
+            var captions = (types ? new[] { "All Types", "Textures", "Colors", "Numbers", "Vectors", "Toggles" }
+                : new[] { "Any Status", "Changed Only", "Assigned Textures", "Empty Textures", "Animated", "Missing References", "Favorites" }).ToList();
+            if (multiple) captions.Add(types ? "Multiple Types" : "Multiple States");
             field.choices = captions.Select(s => Text(s.ToLowerInvariant().Replace(' ', '_'), s)).ToList();
         }
         void SelectSearchFilter(bool types)
@@ -817,8 +817,8 @@ namespace Thry.ThryEditor
             _versionUpdate.tooltip = upgrade ?? "Update to " + update;
             _versionUpdate.style.display = offerUpdate || upgrade != null ? DisplayStyle.Flex : DisplayStyle.None;
             int selectedCount = _retained.Model.SelectedMaterials.Length;
-            _state.text = _shader.IsLockedMaterial ? "Optimized material"
-                : selectedCount > 1 ? selectedCount + " materials selected" : "Material editor";
+            _state.text = _shader.IsLockedMaterial ? "Optimized Material"
+                : selectedCount > 1 ? selectedCount + " materials selected" : "Material Editor";
             _state.EnableInClassList("thry-optimized", _shader.IsLockedMaterial);
             _state.style.display = _shader.IsLockedMaterial || selectedCount > 1 ? DisplayStyle.Flex : DisplayStyle.None;
             UpdateSearch();
@@ -831,13 +831,13 @@ namespace Thry.ThryEditor
                 AddPresetsTool();
                 var collapse = AddDrawnTool("Collapse all", "thry-collapse-tool", DrawCollapseIcon, () => _shader.CollapseCategories());
                 collapse.name = "thry-collapse-all";
-                collapse.tooltip = Text("collapse_all", "Collapse all sections");
+                collapse.tooltip = Text("collapse_all", "Collapse All Sections");
                 foreach (var extra in TopBarButtons.All)
                 {
                     var button = extra;
                     AddTool(button.Tooltip, button.Icon()?.normal.background, () => button.OnClick());
                 }
-                var sectionLock = AddTool("Section lock", ToolbarIcons.SectionLock?.normal.background, () =>
+                var sectionLock = AddTool("Section Lock", ToolbarIcons.SectionLock?.normal.background, () =>
                 {
                     SectionLockService.SetEnabled(!SectionLockService.Enabled);
                     UpdateSectionLockTool();
@@ -852,7 +852,7 @@ namespace Thry.ThryEditor
                     ShowLegacyMenu(_shader.RetainedToolsMenu(), toolsButton));
                 AddLanguageTool();
                 var contrast = AddDrawnTool("High contrast", "thry-contrast-tool", DrawContrastIcon, RetainedAppearance.ToggleHighContrast);
-                contrast.tooltip = Text("high_contrast", "High contrast");
+                contrast.tooltip = Text("high_contrast", "High Contrast");
                 contrast.focusable = false;
                 AddTool("Settings", ToolbarIcons.Settings?.normal.background, () => EditorWindow.GetWindow<Settings>(false, "Thry Settings", true));
                 _builtTools = true;
@@ -873,7 +873,7 @@ namespace Thry.ThryEditor
             _typeFilter.SetValueWithoutNotify(_typeFilter.choices[Mathf.Max(0, typeIndex)]);
             _statusFilter.SetValueWithoutNotify(_statusFilter.choices[Mathf.Max(0, statusIndex)]);
             _placeholder.text = Text("search", "Search...");
-            _search.tooltip = Text("search_help", "Filter properties and edit them here. Click a name to go to that property. Combine type and status filters. Escape clears all filters. Ctrl+F jumps here.");
+            _search.tooltip = Text("search_help", "Filter properties and edit them here. Click a name to go to that property. You can combine type and status filters. Escape clears all filters. Ctrl+F jumps here.");
             _propertySearch.RefreshLanguage();
             var presets = _tools.Q<Button>("thry-tool-presets");
             if (presets != null) presets.tooltip = Text("presets", "Presets");

@@ -179,8 +179,8 @@ namespace Thry.ThryEditor
             }
             var reset = root.Q<Button>("reset-inspector-appearance");
             if (reset != null) reset.text = Config.Instance.useSharedInspectorAppearance
-                ? RetainedText.Get("reset_shared_inspector_appearance", "Reset shared appearance")
-                : RetainedText.Get("reset_inspector_appearance", "Reset appearance");
+                ? RetainedText.Get("reset_shared_inspector_appearance", "Reset Shared Appearance")
+                : RetainedText.Get("reset_inspector_appearance", "Reset Appearance");
         }
 
         private static void SetThemeChoices(DropdownField field, string selected)
@@ -303,7 +303,7 @@ namespace Thry.ThryEditor
                         value.Add(field);
                     }
                     if (key == "inlinePackerSaveLocationCustom")
-                        row.tooltip = RetainedText.Get("custom_texture_folder_help", "Used when Texture save location is Custom folder. Choose a folder inside Assets.");
+                        row.tooltip = RetainedText.Get("custom_texture_folder_help", "Used when the Texture save location is custom. Must be a folder inside Assets.");
                     if (key == "showStarNextToNonDefaultProperties")
                         row.tooltip = RetainedText.Get("changed_dots_help", "Show a dot next to values and sections that differ from the shader's defaults, and mark each slider's default.");
                     searchable.Rows.Add(new KeyValuePair<string, VisualElement>(group[0] + " " + label + " " + key, row));
@@ -314,8 +314,8 @@ namespace Thry.ThryEditor
                         () => InspectorAppearancePreferences.Shared.Reset(Config.Instance), !Config.Instance.useSharedInspectorAppearance)) {
                         name = "reset-inspector-appearance",
                         text = Config.Instance.useSharedInspectorAppearance
-                            ? RetainedText.Get("reset_shared_inspector_appearance", "Reset shared appearance")
-                            : RetainedText.Get("reset_inspector_appearance", "Reset appearance")
+                            ? RetainedText.Get("reset_shared_inspector_appearance", "Reset Shared Appearance")
+                            : RetainedText.Get("reset_inspector_appearance", "Reset Appearance")
                     };
                     section.Add(reset);
                     searchable.Rows.Add(new KeyValuePair<string, VisualElement>("Theme gray grey shades font text size property header height spacing reset", reset));

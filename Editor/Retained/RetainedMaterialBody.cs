@@ -141,7 +141,7 @@ namespace Thry.ThryEditor
             actionRow.Add(queueBox);
             if (shader.RetainedOptimizer != null)
             {
-                var variantNotice = new HelpBox("Material variants can't be locked. Clear Parent above to lock this material.", HelpBoxMessageType.Info) { name = "thry-variant-notice" };
+                var variantNotice = new HelpBox("Material Variants can't be locked due to limitations. Clear the Parent above to lock this material.", HelpBoxMessageType.Info) { name = "thry-variant-notice" };
                 materialActions.Add(variantNotice);
                 var relockNotice = new HelpBox("", HelpBoxMessageType.Info) { name = "thry-relock-notice" };
                 var relockText = relockNotice.Q<Label>(className: HelpBox.labelUssClassName);
@@ -152,7 +152,7 @@ namespace Thry.ThryEditor
                     shader.ActivateRetained();
                     ShaderOptimizer.RelockMaterials(outdated, ShaderOptimizer.ProgressBar.Uncancellable);
                     shader.Reload(); Model.Notify();
-                }) { name = "thry-relock-button", text = "Relock", tooltip = "Unlock, update to the installed shader version and lock again. The look changes wherever the update changed it." };
+                }) { name = "thry-relock-button", text = "Re-Lock", tooltip = "This action will unlock, update the material to the installed version in this project, then locks it again in one go." };
                 relock.style.flexShrink = 0; relock.style.alignSelf = Align.Center;
                 relockNotice.Add(relock);
                 materialActions.Add(relockNotice);
@@ -174,7 +174,7 @@ namespace Thry.ThryEditor
                     relockNotice.style.display = outdated.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                     if (outdated.Count == 0) return;
                     relockNotice.text = sameVersion && outdated.Count == shader.Materials.Distinct().Count()
-                        ? "Locked with " + lockedVersion + ". The installed shader is " + installedVersion + "."
+                        ? "Material locked on " + lockedVersion + ". The installed version is " + installedVersion + "."
                         : outdated.Count + (outdated.Count == 1 ? " material is" : " materials are") + " locked with a different shader version than the installed one.";
                 });
                 var button = new Button(() =>
@@ -215,7 +215,7 @@ namespace Thry.ThryEditor
                     VisualElement suffixInput;
                     materialActions.Add(RetainedFields.Row(RetainedText.Get(Model.Shader, "locked_property_suffix", "Locked property suffix"), out suffixInput));
                     var suffix = new TextField { isDelayed = true, name = "thry-locked-property-suffix",
-                        tooltip = "When you lock the material, this text is added to property names marked ‘Renamed Animated’. For example, entering Shirt changes _Color to _Color_Shirt. Animations must use the new names. Clear this field to use the material name." };
+                        tooltip = "When you lock the material, this text is added to properties marked as ‘RA’ (Renamed Animation). For example, entering Shirt changes _Color to _Color_Shirt (whitespaces are replaced with an underscore ‘_’ character). Any animation targeting this material must use this naming scheme for it to be valid. Clear this field to use the material name." };
                     suffixInput.Add(suffix);
                     bool suffixEdited = false;
                     bool suffixCancelled = false;
@@ -629,7 +629,7 @@ namespace Thry.ThryEditor
                 input.AddToClassList("thry-components");
                 fallback.style.flexGrow = 1; fallback.style.flexBasis = 0; fallback.style.flexShrink = 1; fallback.style.minWidth = 0;
                 var matchFallback = new Button(() => Model.Mutate("VRChat Fallback", m => Helpers.RenderingPresets.MatchFallback(m)))
-                    { name = "thry-vrc-fallback-match", text = "Match", tooltip = "Match the fallback to this material's render mode and culling." };
+                    { name = "thry-vrc-fallback-match", text = "Match", tooltip = "This action will match the VRC Fallback to this material's configured Rendering Mode and Queue." };
                 matchFallback.AddToClassList("thry-component-spaced");
                 matchFallback.style.flexShrink = 0; matchFallback.style.marginTop = 0; matchFallback.style.marginRight = 0; matchFallback.style.marginBottom = 0;
                 input.Add(matchFallback); Add(fallbackRow);

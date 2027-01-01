@@ -29,7 +29,7 @@ namespace Thry.ThryEditor
     {
         Shader,
         Folder,
-        [InspectorName("Prefab / Scene")] PrefabAndScene
+        [InspectorName("Prefab & Scene")] PrefabAndScene
     }
 
     public enum MaterialLockFilter
@@ -538,8 +538,8 @@ namespace Thry.ThryEditor
                 return new MaterialLockGroup
                 {
                     Key = key,
-                    DisplayName = "Locked shader is missing",
-                    Subtitle = "Unlocking puts these back to the shader they were locked from",
+                    DisplayName = "Locked Shader is missing",
+                    Subtitle = "Unlocking recovers them back to the shader they were locked from",
                     IsAttentionGroup = true
                 };
 
@@ -547,8 +547,8 @@ namespace Thry.ThryEditor
                 return new MaterialLockGroup
                 {
                     Key = key,
-                    DisplayName = "Original shader unknown",
-                    Subtitle = "These are locked but do not record a shader that still exists",
+                    DisplayName = "Original Shader Unknown",
+                    Subtitle = "These are locked but have no record that the shader still exists.",
                     IsAttentionGroup = true
                 };
 

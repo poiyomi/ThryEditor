@@ -1,5 +1,5 @@
-// Material/Shader Inspector for Unity 2021/2022/6
-// Copyright (C) 2019-2026 Thryrallo
+// Material/Shader Inspector for Unity 2022/6
+// Original Code by Thryrallo
 
 using System;
 using System.Collections.Generic;
@@ -147,7 +147,7 @@ namespace Thry.ThryEditor
                 catch (Exception e)
                 {
                     // A failure here must not leave the window unable to refresh itself.
-                    ThryLogger.LogErr("Material Lock Manager", $"{(kind == PendingKind.Lock ? "Locking" : kind == PendingKind.Relock ? "Relocking" : "Unlocking")} failed: {e}");
+                    ThryLogger.LogErr("Material Lock Manager", $"{(kind == PendingKind.Lock ? "Locking" : kind == PendingKind.Relock ? "Re-Locking" : "Unlocking")} failed: {e}");
                 }
                 rescan = true;
             }
@@ -220,10 +220,10 @@ namespace Thry.ThryEditor
             // Same predicate as the "Needs Attention" filter, so the two never disagree.
             int attention = _entries.Count(e => MaterialLockScanner.PassesFilter(e, MaterialLockFilter.NeedsAttention));
 
-            _summaryText = $"{total} material{(total == 1 ? "" : "s")}  ·  {locked} locked  ·  {total - locked} unlocked";
-            if (attention > 0) _summaryText += $"  ·  {attention} need attention";
+            _summaryText = $"{total} Material{(total == 1 ? "" : "s")}  ·  {locked} Locked  ·  {total - locked} Unlocked";
+            if (attention > 0) _summaryText += $"  ·  {attention} Needs Attention";
             int outdated = _entries.Count(e => e.IsOutdated);
-            if (outdated > 0) _summaryText += $"  ·  {outdated} locked with an older version";
+            if (outdated > 0) _summaryText += $"  ·  {outdated} Locked with an older version";
             if (_shownCount != total) _summaryText += $"     (showing {_shownCount})";
         }
 
@@ -238,16 +238,16 @@ namespace Thry.ThryEditor
 
             if (kind == PendingKind.Lock)
                 return EditorUtility.DisplayDialog("Lock Materials",
-                    $"Lock {count} {plural}?\n\nEach one gets its own generated shader, so this can take a while on a large selection.",
+                    $"Lock {count} {plural}?\n\nDepending on amount of materials being locked, this may take some time if you have many.",
                     "Lock", "Cancel");
 
             if (kind == PendingKind.Relock)
-                return EditorUtility.DisplayDialog("Relock Materials",
-                    $"Relock {count} {plural}?\n\nEach one is unlocked, brought up to the installed shader version and locked again. The look changes wherever the update changed it.",
-                    "Relock", "Cancel");
+                return EditorUtility.DisplayDialog("Re-Lock Materials",
+                    $"Re-Lock {count} {plural}?\n\nEach one is unlocked, brought up to the installed shader version, then locked again. This may take some time if you have many.",
+                    "Re-Lock", "Cancel");
 
             return EditorUtility.DisplayDialog("Unlock Materials",
-                $"Unlock {count} {plural}?\n\nUnlocked materials compile every shader feature they expose, so a large selection takes longer to load in the editor.",
+                $"Unlock {count} {plural}?\n\nUnlocked materials compile every shader feature exposed. This may take some time to compile if you have many.",
                 "Unlock", "Cancel");
         }
 
@@ -317,7 +317,7 @@ namespace Thry.ThryEditor
         {
             if (entry.IsReadOnly) return "Materials in immutable packages cannot be changed.";
             if (entry.IsVariant) return $"Applies to the variant root, \"{entry.VariantRoot.name}\".";
-            return locking ? "Lock this material" : "Unlock this material";
+            return locking ? "Lock this Material" : "Unlock this Material";
         }
 
         void Ping(MaterialLockGroup group)
@@ -329,7 +329,7 @@ namespace Thry.ThryEditor
             if (target != null) EditorGUIUtility.PingObject(target);
         }
 
-        [Shortcut("Thry/Material Lock Manager/Re-scan", typeof(UnlockedMaterialsList), KeyCode.F5)]
+        [Shortcut("Thry/Material Lock Manager/Re-Scan", typeof(UnlockedMaterialsList), KeyCode.F5)]
         static void RescanShortcut(ShortcutArguments args)
         {
             if (args.context is UnlockedMaterialsList window) window._pendingRescan = true;
